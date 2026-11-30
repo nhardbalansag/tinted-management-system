@@ -42,7 +42,7 @@ function addWriteRoutes<T>(router: Router, path: string, schema: ZodType<T>, wri
         throw new CatalogError(409, label === 'Material' ? 'That material code is already in use.' : label + ' name is already in use.');
       }
       if (label === 'Material' && code === 'SQLITE_CONSTRAINT_TRIGGER') {
-        throw new CatalogError(409, 'This material’s type or stock unit is used by inventory or a vehicle template.');
+        throw new CatalogError(409, 'This material’s type or stock unit is used by inventory, a vehicle template, or a service package.');
       }
       if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
         throw new CatalogError(400, 'Choose a category and supplier that still exist.');

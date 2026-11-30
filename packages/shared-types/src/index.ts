@@ -26,3 +26,5 @@ export * from './inventory.js';
 export * from './vehicles.js';
 
 export * from './calculator.js';
+
+export * from './services.js';

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { CalculatorPage } from './features/calculator/calculator-page.js';
 import { Dashboard } from './features/dashboard.js';
 import { InventoryLayout } from './features/inventory/inventory-layout.js';
 import { LotsView, MovementsView, ReceiptsView, RemnantsView, StockView } from './features/inventory/inventory-views.js';
@@ -13,6 +13,13 @@ import { VehicleTemplates } from './features/vehicles/vehicle-templates.js';
 import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
+
+const CalculatorPage = lazy(() => import('./features/calculator/calculator-page.js').then((module) => ({ default: module.CalculatorPage })));
+const ServicesLayout = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServicesLayout })));
+const ServiceList = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServiceList })));
+const ServiceEditor = lazy(() => import('./features/services/service-editor.js').then((module) => ({ default: module.ServiceEditor })));
+const LaborRatesPage = lazy(() => import('./features/services/service-settings.js').then((module) => ({ default: module.LaborRatesPage })));
+const PricingDefaultsPage = lazy(() => import('./features/services/service-settings.js').then((module) => ({ default: module.PricingDefaultsPage })));
 
 export function App() {
   const session = useQuery({
@@ -60,7 +67,18 @@ export function App() {
           <Route path="makes" element={<MakeDirectory />} />
           <Route path="models" element={<ModelDirectory />} />
         </Route>
-        <Route path="calculator" element={<CalculatorPage />} />
+        <Route path="calculator" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading calculator…</p>}><CalculatorPage /></Suspense>
+        )} />
+        <Route path="services" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading service workspace…</p>}><ServicesLayout /></Suspense>
+        )}>
+          <Route index element={<ServiceList />} />
+          <Route path="packages/new" element={<ServiceEditor />} />
+          <Route path="packages/:id" element={<ServiceEditor />} />
+          <Route path="labor" element={<LaborRatesPage />} />
+          <Route path="defaults" element={<PricingDefaultsPage />} />
+        </Route>
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

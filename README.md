@@ -35,6 +35,12 @@ Open **Calculator** and choose **Vehicle template**, **Custom measurements**, or
 
 Review the catalog area estimate and the stock plan separately. Expand a roll or remnant to see its cut layout, stock draw and offcuts. The defaults are a 10% waste buffer and a 100 mm minimum on both offcut edges. Change either value in **Cutting options**. Actual usage prices measured roll length or whole remnants against available stock. Use **Inventory** to record stock movements.
 
+## Build and price service packages
+
+Open **Services**, create an hourly **Labor rate**, and set **Pricing defaults**. Add a package with the window coverage, consumables, labor minutes, equipment allocation, and overhead you use. Select a vehicle in the **Live pricing preview** and enter a discount to see the selling price and remaining profit. The package can override the shop rule, with a further override for a specific saved vehicle.
+
+The preview uses current catalog material costs. Inventory availability appears alongside the price calculation. The migration adds an empty service catalog and a base rule of 0% markup. Enter your shop’s pricing and warning thresholds before quoting from a package.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

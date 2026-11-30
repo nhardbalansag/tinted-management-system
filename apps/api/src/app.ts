@@ -11,6 +11,7 @@ import type { DatabaseConnection } from './database/connection.js';
 import { settings } from './database/schema.js';
 import { createInventoryRouter } from './inventory/routes.js';
 import { createMaterialsRouter } from './materials/routes.js';
+import { createServicesRouter } from './services/routes.js';
 import { createVehiclesRouter } from './vehicles/routes.js';
 
 interface AppOptions {
@@ -60,6 +61,7 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
     next();
   });
   api.use('/calculator', requireOwner, express.json({ limit: '32kb' }), createCalculatorRouter(db));
+  api.use('/services', requireOwner, express.json({ limit: '32kb' }), createServicesRouter(db));
   api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db));
   api.use(express.json({ limit: '16kb' }));
 

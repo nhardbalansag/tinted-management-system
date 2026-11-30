@@ -50,6 +50,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM4.3 | Actual usage and consumables | Price measured roll usage and whole remnants with inventory costs. Allocate consumables by oldest receipt first and report shortages. Calculation leaves inventory balances as recorded. |
 | TM4.4 | Verification | Verify the authenticated API, deterministic costing and packing, desktop and narrow workflows, lint, type checks, tests and production build. |
 
+## TM5 · Services and pricing
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM5.1 | Packages and migration | Upgrade TM4 data. Save packages with selected window coverage, film rules, consumable quantities, labor time, equipment, overhead and additional costs. |
+| TM5.2 | Live costing | Cost vehicle measurements and materials from current records. Refresh when material prices, measurements, labor rates or draft quantities change. Report stock availability alongside catalog-based pricing. |
+| TM5.3 | Pricing and discounts | Support four pricing methods, shop defaults, package and vehicle overrides, rounding, fixed and percentage discounts, and profit warnings. The ₱2,400 cost fixture with 50% markup produces a ₱3,600 price and 33.33% margin. |
+| TM5.4 | Verification | Verify the authenticated API, migration, desktop and narrow workflows, lint, type checks, tests and production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

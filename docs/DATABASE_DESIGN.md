@@ -45,9 +45,22 @@ Receipts, balance changes and their ledger entries commit together under an imme
 
 TM3 creates an empty vehicle catalog. Saving a template applies metadata and measurement updates in one transaction. Existing window rows keep their IDs, and removing a variant removes its window rows. A referenced film retains its material type until its vehicle assignments are cleared.
 
+## TM5 tables
+
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| labor_rates | Reusable hourly costs | Case-insensitive uniqueness for standard ASCII names. Referenced rates remain available to packages. |
+| service_packages | Coverage, film choice, labor, equipment, overhead, and an optional price rule | Unique name, rate and film references, and a revision for editing. |
+| service_windows | Window positions selected for a package | Each position appears once per package. |
+| service_materials | Consumables and normalized quantities | Each supply appears once per package. Its material kind and stock unit remain fixed while referenced. |
+| pricing_defaults | Shop rule, discount and minimum-profit warnings, and rounding | A singleton seeded with 0% markup, centavo rounding, and configurable thresholds. |
+| service_vehicle_prices | Pricing overrides for specific vehicle variants | One override per package and vehicle. |
+
+Package updates replace the dependent rows in the same transaction as the package revision. Live estimates read the current records. TM7 adds persisted quotation snapshots.
+
 ## Future data domains
 
-- TM4–TM6 add calculation inputs, service packages, BOM items, labor and pricing rules, customers and customer vehicles.
+- TM6 adds customers and customer vehicles.
 - TM7–TM8 add quotations, versioned items and materials, jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 

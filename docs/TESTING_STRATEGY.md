@@ -12,4 +12,6 @@ TM3 tests verify the upgrade from a database with existing inventory, protected 
 
 TM4 tests exercise exact area and stock costing, shelf placement, orientation, roll-length constraints, remnant preference, offcut thresholds, film separation, FIFO consumable costing, and the read-only estimate endpoint in all modes.
 
+TM5 tests verify the pricing methods, integer rounding, discounts, warning thresholds, precedence, and the sample ₱2,400 cost and ₱3,600 selling price. API tests cover existing-data migration and recalculation after material, measurement, labor and consumable changes.
+
 Future coverage will add idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   ActualCalculation, CalculatorOptions, CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
-  Material, MaterialInput, PlannedCalculation, ReceiptInput, StockMovementInput, SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
+  Material, MaterialInput, PlannedCalculation, ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
+  SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
 import { createOwner } from '../apps/api/src/auth.js';
@@ -17,7 +18,8 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users, vehicleMakes, vehicleModels, vehicleWindows,
+  inventoryLots, materialCategories, materials, pricingDefaults, purchases, servicePackages, sessions, settings, stockMovements,
+  units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
 import { recordReceipt } from '../apps/api/src/inventory/service.js';
@@ -89,7 +91,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 4 });
+    expect(migrations).toEqual({ count: 5 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -633,5 +635,136 @@ describe('material calculator API', () => {
     expect((await estimate({ mode: 'actual', film: [usage, usage], supplies: [] })).status).toBe(400);
     expect(connection.db.select().from(stockMovements).all()).toHaveLength(2);
     expect(connection.db.select().from(inventoryLots).all().map(({ quantityBase }) => quantityBase)).toEqual([30000, 5000]);
+  }, 15000);
+});
+
+describe('service packages and live pricing', () => {
+  it('adds service tables and pricing defaults to an existing TM4 workspace', () => {
+    const baseline = join(directory.path, 'tm4-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 4) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const previous = openDatabase(join(directory.path, 'tm5-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      previous.db.insert(vehicleMakes).values({ name: 'Existing make' }).run();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.db.select().from(vehicleMakes).get()).toMatchObject({ name: 'Existing make' });
+      expect(previous.db.select().from(servicePackages).all()).toEqual([]);
+      expect(previous.db.select().from(pricingDefaults).get()).toEqual({
+        id: 1, method: 'markup', value: 0, minimumProfitCentavos: 0, maxDiscountBasisPoints: 10000, roundingCentavos: 1,
+      });
+    } finally {
+      previous.sqlite.close();
+    }
+  });
+
+  it('previews saved requirements from current prices, measurements, labor and override rules', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/services/options')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api(path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const film = connection.db.insert(materials).values({
+      code: 'SVC-01', name: 'Service film', categoryId: 1, brand: '', kind: 'film', stockUnit: 'mm', purchaseUnit: 'roll',
+      purchaseQuantityBase: 10000, purchaseCostCentavos: 150000, filmType: 'ceramic', rollWidthMm: 1000, vltBasisPoints: 2000,
+    }).returning({ id: materials.id }).get();
+    const supply = connection.db.insert(materials).values({
+      code: 'SVC-02', name: 'Service solution', categoryId: 2, brand: '', kind: 'supply', stockUnit: 'ml', purchaseUnit: 'l',
+      purchaseQuantityBase: 1000, purchaseCostCentavos: 15000,
+    }).returning({ id: materials.id }).get();
+    const make = connection.db.insert(vehicleMakes).values({ name: 'Service Motors' }).returning({ id: vehicleMakes.id }).get();
+    const model = connection.db.insert(vehicleModels).values({ name: 'Touring', makeId: make.id }).returning({ id: vehicleModels.id }).get();
+    const variant: VehicleVariantInput = {
+      modelId: model.id, name: '', generation: '', yearFrom: 2026, yearTo: 2026, body: 'sedan', imageUrl: '', notes: '',
+      windows: [
+        { id: null, name: 'Side panels', position: 'frontSide', widthMm: 1000, heightMm: 1000, quantity: 10,
+          allowanceMm: 0, optional: false, filmId: film.id, vltBasisPoints: 2000 },
+        { id: null, name: 'Optional window', position: 'quarter', widthMm: 600, heightMm: 300, quantity: 1,
+          allowanceMm: 0, optional: true, filmId: film.id, vltBasisPoints: 2000 },
+      ],
+    };
+    const { id: vehicleId } = saveVariant(connection.db, variant);
+    const createdRate = await call('/services/labor-rates', 'POST', { name: 'Installer', hourlyCentavos: 30000 });
+    expect(createdRate.status).toBe(201);
+    const { id: laborRateId } = await createdRate.json();
+    expect((await call('/services/labor-rates', 'POST', { name: 'installer', hourlyCentavos: 30000 })).status).toBe(409);
+    expect((await call('/services/defaults', 'PUT', {
+      rule: { method: 'markup', value: 5000 }, minimumProfitCentavos: 35000, maxDiscountBasisPoints: 1500, roundingCentavos: 1,
+    })).status).toBe(204);
+
+    const draft: ServiceInput = {
+      name: 'Full tint', description: 'Test package', coverage: 'positions', positions: ['frontSide'],
+      includeOptional: false, filmId: null, wasteBasisPoints: 0, allowRotation: false,
+      consumables: [{ materialId: supply.id, quantityBase: 1000 }], laborRateId, laborMinutes: 120,
+      equipmentCentavos: 0, additionalCentavos: 0, overhead: { type: 'fixed', value: 15000 }, rule: null, vehicleRates: [],
+    };
+    const preview = async (input: ServiceInput, discount = { type: 'percent', value: 0 }, vehicle: number | null = vehicleId) => {
+      const response = await call('/services/preview', 'POST', { draft: input, vehicleId: vehicle, discount });
+      expect(response.status).toBe(200);
+      return await response.json() as ServicePreview;
+    };
+    const initial = await preview(draft);
+    expect(initial).toMatchObject({
+      ruleSource: 'default', windowPieces: 10, stockMaterialCentavos: null,
+      cost: { filmCentavos: 150000, supplyCentavos: 15000, laborCentavos: 60000, totalCentavos: 240000 },
+      price: { sellingCentavos: 360000, profitCentavos: 120000, markupBasisPoints: 5000, marginBasisPoints: 3333 },
+    });
+    expect((await preview(draft, { type: 'percent', value: 4000 })).price)
+      .toMatchObject({ profitCentavos: -24000, warnings: ['belowCost', 'belowMinimum', 'discountLimit'] });
+    expect((await preview({ ...draft, rule: { method: 'margin', value: 2500 } })).price.sellingCentavos).toBe(320000);
+
+    const packageInput: ServiceInput = {
+      ...draft, rule: { method: 'fixedProfit', value: 50000 }, vehicleRates: [{ vehicleId, rule: { method: 'manual', value: 330000 } }],
+    };
+    const postPackage = (body: object) => call('/services/packages', 'POST', body);
+    expect((await postPackage({ ...draft, consumables: [{ materialId: film.id, quantityBase: 1000 }] })).status).toBe(400);
+    expect((await postPackage({ ...draft, rule: { method: 'margin', value: 10000 } })).status).toBe(400);
+    const saved = await postPackage(packageInput);
+    expect(saved.status).toBe(201);
+    const { id } = await saved.json();
+    expect((await postPackage(draft)).status).toBe(409);
+    expect((await call('/services/packages?q=full+tint').then((r) => r.json())).total).toBe(1);
+
+    const endpoint = '/services/packages/' + id;
+    const loaded: ServicePackage = await call(endpoint).then((r) => r.json());
+    expect(loaded).toMatchObject({ ...packageInput, revision: 1 });
+    const { id: savedId, revision, ...input } = loaded;
+    expect(savedId).toBe(id);
+    expect(await preview(input)).toMatchObject({ ruleSource: 'vehicle', price: { sellingCentavos: 330000 } });
+    expect(await preview({ ...input, vehicleRates: [] })).toMatchObject({ ruleSource: 'package', price: { sellingCentavos: 290000 } });
+    expect((await call('/services/labor-rates/' + laborRateId, 'DELETE')).status).toBe(409);
+    expect((await call('/vehicles/templates/' + vehicleId, 'DELETE')).status).toBe(409);
+    expect(() => connection.sqlite.prepare("UPDATE materials SET stock_unit = 'piece' WHERE id = ?").run(supply.id))
+      .toThrow(/service package uses this material/);
+
+    connection.sqlite.prepare('UPDATE materials SET purchase_cost_centavos = ? WHERE id = ?').run(180000, film.id);
+    expect((await preview(input)).cost.totalCentavos).toBe(270000);
+    const measured = getVariant(connection.db, vehicleId);
+    saveVariant(connection.db, { ...variant, windows: measured.windows.map(({ filmName, ...window }) => {
+      expect(filmName).toBe('Service film');
+      return { ...window, widthMm: window.position === 'frontSide' ? 500 : window.widthMm };
+    }) }, { id: vehicleId, revision: measured.revision });
+    expect((await preview(input)).cost.totalCentavos).toBe(180000);
+    expect((await call('/services/labor-rates/' + laborRateId, 'PUT', { name: 'Installer', hourlyCentavos: 36000 })).status).toBe(204);
+    expect((await preview(input)).cost.totalCentavos).toBe(192000);
+    const updated = { ...input, consumables: [{ materialId: supply.id, quantityBase: 500 }] };
+    expect((await call(endpoint, 'PUT', { ...updated, revision })).status).toBe(200);
+    expect((await call(endpoint, 'PUT', { ...updated, revision })).status).toBe(409);
+    expect((await preview(updated)).cost.totalCentavos).toBe(184500);
+
+    const laborOnly: ServiceInput = { ...updated, coverage: 'none', positions: [], filmId: null, vehicleRates: [] };
+    expect(await preview(laborOnly, { type: 'percent', value: 0 }, null)).toMatchObject({ windowPieces: 0, cost: { filmCentavos: 0 } });
+    expect(connection.db.select().from(stockMovements).all()).toEqual([]);
+    expect((await call(endpoint, 'DELETE')).status).toBe(204);
+    expect((await call('/services/labor-rates/' + laborRateId, 'DELETE')).status).toBe(204);
   }, 15000);
 });

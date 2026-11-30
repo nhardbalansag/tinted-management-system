@@ -81,8 +81,18 @@ TM3 starts with an empty vehicle catalog. Reference images are stored as HTTPS l
 
 The calculator starts with a 10% waste buffer and a 100 mm minimum offcut edge. Its rectangular shelf layout estimates material usage. The build retained two upstream Zod annotation warnings.
 
+## TM5 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM5.1 Service packages | PASS | The Drizzle migration upgraded TM4 and preserved its data. API tests covered window coverage, consumable quantities and units, package and vehicle rules, reference protection and stale edits. The browser saved a package and reopened its persisted vehicle override. |
+| TM5.2 Full service costing | PASS | Tests recalculated estimates from current vehicle dimensions, film and consumable costs, and labor rates. The browser displayed ₱2,400.00 in total cost, including ₱1,500.00 of film, ₱150.00 of consumables, ₱600.00 of labor and ₱150.00 of overhead. Changing labor time to 90 minutes lowered the estimate to ₱2,250.00. |
+| TM5.3 Pricing rules and warnings | PASS | Tests covered all four pricing methods, rule precedence, list-price rounding, and fixed and percentage discounts. The browser showed ₱3,600.00 at 50% markup and a 33.33% margin. A 40% discount showed a ₱240.00 loss and all three configured warnings. A saved vehicle override took precedence at ₱3,300.00. |
+| TM5.4 Verification | PASS | Lint, type checks, all 27 tests and the production build passed. Drizzle reported no schema changes and npm audit found zero known vulnerabilities. The compiled app served the direct Services route. Browser checks covered pricing defaults, labor rates, package editing, the live preview at desktop and 390 px widths, calculator navigation and sign-out. |
+
+The shop starts with 0% markup, a ₱0 minimum profit, a 100% discount warning threshold and centavo rounding. Catalog-based estimates and stock coverage appear separately in the live preview. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM5 Services and pricing
 - [ ] TM6 Customer management
 - [ ] TM7 Quotations
 - [ ] TM8 Job orders

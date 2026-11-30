@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { decimalUnitInput } from '@tint/calculation-engine';
 import { calculatorLimits, stockDisplayUnits, units } from '@tint/shared-types';
-import type { CalculatorOptions, VehicleWindow } from '@tint/shared-types';
+import type { CalculatorOptions, EstimateSupply, VehicleWindow } from '@tint/shared-types';
 import { CatalogRows } from '../materials/catalog-controls.js';
 
 export interface CutDraft {
@@ -160,7 +160,7 @@ export function ActualSources({ rows, add, edit, remove, options }: Rows<UsageDr
   );
 }
 
-export function Supplies({ rows, add, edit, remove, supplies }: Rows<SupplyDraft> & { supplies: CalculatorOptions['supplies'] }) {
+export function Supplies({ rows, add, edit, remove, supplies }: Rows<SupplyDraft> & { supplies: Pick<EstimateSupply, 'id' | 'code' | 'name' | 'stockUnit'>[] }) {
   return (
     <div className="calc-lines">
       {rows.map((item, index) => {

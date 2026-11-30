@@ -5,19 +5,11 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
-import { calculatorKey } from '../features/calculator/calculator-page.js';
-import { inventoryKey } from '../features/inventory/inventory-api.js';
-import { catalogKey } from '../features/materials/catalog-api.js';
-import { vehicleKey } from '../features/vehicles/vehicle-api.js';
-import { logout, sessionKey, workspaceSettingsKey } from '../lib/api.js';
+import { logout, sessionKey } from '../lib/api.js';
 
-const operations = [
-  { name: 'Services', icon: Wrench },
-];
 const business = [
   { name: 'Customers', icon: Users },
   { name: 'Quotations', icon: FileText },
@@ -25,13 +17,12 @@ const business = [
   { name: 'Finances', icon: ChartColumnIncreasing },
 ];
 
-function PlannedItems({ label, items, children }: {
-  label: string; items: { name: string; icon: LucideIcon }[]; children?: ReactNode;
+function PlannedItems({ label, items }: {
+  label: string; items: { name: string; icon: LucideIcon }[];
 }) {
   return (
     <div className="nav-group" role="group" aria-label={label}>
       <p aria-hidden="true" className="nav-caption">{label}</p>
-      {children}
       {items.map(({ name, icon: Icon }) => (
         <span className="nav-item planned" key={name} title={name + ' (planned)'}>
           <Icon size={18} aria-hidden="true" />
@@ -60,7 +51,8 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
             <LayoutDashboard size={18} aria-hidden="true" /><span className="nav-label">Dashboard</span>
           </NavLink>
         </div>
-        <PlannedItems label="Operations" items={operations}>
+        <div className="nav-group" role="group" aria-label="Operations">
+          <p aria-hidden="true" className="nav-caption">Operations</p>
           <NavLink className="nav-item" to="/materials" onClick={onNavigate} title="Materials" aria-label="Materials">
             <Layers3 size={18} aria-hidden="true" /><span className="nav-label">Materials</span>
           </NavLink>
@@ -73,7 +65,10 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/calculator" onClick={onNavigate} title="Calculator" aria-label="Calculator">
             <Calculator size={18} aria-hidden="true" /><span className="nav-label">Calculator</span>
           </NavLink>
-        </PlannedItems>
+          <NavLink className="nav-item" to="/services" onClick={onNavigate} title="Services" aria-label="Services">
+            <Wrench size={18} aria-hidden="true" /><span className="nav-label">Services</span>
+          </NavLink>
+        </div>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
           <NavLink className="nav-item" to="/settings" onClick={onNavigate} title="Settings" aria-label="Settings">
@@ -89,18 +84,14 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: async () => {
       await queryClient.cancelQueries();
-      queryClient.removeQueries({ queryKey: workspaceSettingsKey });
-      queryClient.removeQueries({ queryKey: catalogKey });
-      queryClient.removeQueries({ queryKey: inventoryKey });
-      queryClient.removeQueries({ queryKey: vehicleKey });
-      queryClient.removeQueries({ queryKey: calculatorKey });
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
       queryClient.setQueryData(sessionKey, null);
     },
   });

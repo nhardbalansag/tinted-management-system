@@ -396,3 +396,31 @@ button:disabled { cursor: progress; opacity: .7; }
 @media (max-width: 620px) {
   .calc-template-picker { grid-template-columns: minmax(0, 1fr); }
 }
+
+.service-editor-heading { @apply mb-4 flex flex-wrap items-center justify-between gap-3; }
+.service-editor-heading h2 { @apply text-lg font-semibold; }
+.service-row-actions, .service-save-actions { @apply flex flex-wrap gap-2; }
+.service-workbench { @apply grid items-start gap-4; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.service-editor { @apply grid min-w-0 gap-4; }
+.service-section .panel-heading, .service-preview .panel-heading { @apply mb-4; }
+.service-section .panel-heading h3, .service-preview .panel-heading h3 { @apply text-lg font-semibold; }
+.service-preview { @apply min-w-0; position: sticky; top: 16px; }
+.service-preview-fields { @apply grid gap-3; }
+.service-position-list { @apply flex flex-wrap gap-x-4; }
+.service-position-list legend { @apply mb-1 text-sm font-semibold; }
+.service-defaults { max-width: 700px; }
+.service-save-actions { @apply mt-3 justify-end; }
+.service-cost-list, .service-price-list { @apply my-3 divide-y divide-line rounded-lg border border-line; }
+.service-cost-list > div, .service-price-list > div {
+  @apply flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm;
+}
+.service-cost-list dd, .service-price-list dd { @apply font-semibold tabular-nums; overflow-wrap: anywhere; }
+.service-total { @apply bg-emerald-50 font-semibold text-accent; }
+.service-price-warnings { @apply my-3 list-disc rounded-lg bg-amber-50 py-2 pl-7 pr-3 text-sm font-semibold text-amber-900; }
+.service-stock-shortages { @apply ml-5 list-disc text-sm text-muted; }
+.service-preview-jump { display: none; }
+@media (max-width: 1080px) {
+  .service-workbench { grid-template-columns: minmax(0, 1fr); }
+  .service-preview { position: static; }
+  .service-preview-jump { display: inline-flex; }
+}

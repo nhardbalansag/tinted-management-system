@@ -26,6 +26,10 @@ Roll draw uses the difference in the lot’s carrying value before and after the
 
 Draft quotes use current prices and requirements. Issued versions preserve prices, costs and calculation inputs. A customer quotation includes customer-facing prices, coverage, terms and warranty. The owner version includes internal costs, supplier and profit information.
 
-Markup divides profit by cost. Margin divides profit by selling price. Discounts affect the final price and resulting margin. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.
+Service pricing uses current catalog replacement costs for film and consumables. Stock-based material cost is shown separately when the planned stock can cover the package. Labor costs use the chosen hourly rate and minutes. Fixed overhead uses the entered amount. Percentage overhead applies to direct costs including film, supplies, labor, equipment, and additional costs.
+
+Pricing uses the exact vehicle override first, then the package rule, then the shop default. Markup multiplies cost by one plus the markup percentage. Target margin divides cost by one minus the margin percentage. Fixed profit adds the target pesos. Manual pricing uses the entered price. Round the list price to the configured increment, then apply the percentage or fixed discount. The discount limit triggers a warning. A fixed discount larger than the list price is rejected.
+
+Profit is the discounted selling price less the service cost. Actual markup divides that profit by cost. Actual margin divides it by the discounted selling price. A zero denominator yields an undefined percentage. The preview warns below cost and below the configured minimum profit. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.
 
 Owner inputs to confirm before relevant phases include actual vehicle measurements, allowances, film orientation, remnant thresholds, material prices and supplier terms, labor, overhead, warranty, taxation, rounding of selling prices, discounts and when deposits are accepted.

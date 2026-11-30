@@ -15,7 +15,7 @@ import {
 import type { SupplyDraft, TemplateChoice, UsageDraft } from './calculator-inputs.js';
 import { CalculatorResults } from './calculator-result.js';
 
-export const calculatorKey = ['calculator'] as const;
+const calculatorKey = ['calculator'] as const;
 const modes = { template: 'Vehicle template', custom: 'Custom measurements', actual: 'Actual usage' } as const;
 type Mode = CalculatorInput['mode'];
 
