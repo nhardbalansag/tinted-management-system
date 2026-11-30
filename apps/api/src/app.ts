@@ -10,6 +10,7 @@ import type { DatabaseConnection } from './database/connection.js';
 import { settings } from './database/schema.js';
 import { createInventoryRouter } from './inventory/routes.js';
 import { createMaterialsRouter } from './materials/routes.js';
+import { createVehiclesRouter } from './vehicles/routes.js';
 
 interface AppOptions {
   connection: DatabaseConnection;
@@ -57,6 +58,7 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
     }
     next();
   });
+  api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db));
   api.use(express.json({ limit: '16kb' }));
 
   api.get('/health', (_req, res) => {

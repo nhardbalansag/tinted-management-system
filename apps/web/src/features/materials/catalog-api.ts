@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod';
-import type { CatalogPage, MaterialKind } from '@tint/shared-types';
+import type { CatalogPage } from '@tint/shared-types';
 import {
   catalogOptionsSchema, catalogPageSchema, categorySchema, materialSchema, supplierSchema,
 } from '@tint/validation';
@@ -16,23 +16,24 @@ const createdRecord = (body: unknown) => {
 interface ListParameters {
   q: string;
   page: number;
-  kind?: MaterialKind;
+  filters?: Record<string, string>;
 }
 
 export interface CatalogResource<T> {
   path: string;
+  queryKey: readonly string[];
   list(params: ListParameters, signal: AbortSignal): Promise<CatalogPage<T>>;
   save(input: object, id?: number): Promise<void>;
   remove(id: number): Promise<void>;
 }
 
-function resource<T>(path: string, schema: ZodType<T>): CatalogResource<T> {
+export function catalogResource<T>(path: string, schema: ZodType<T>, queryKey: readonly string[] = catalogKey): CatalogResource<T> {
   const pageSchema = catalogPageSchema(schema);
   return {
     path,
-    async list({ q, page, kind }, signal) {
-      const params = new URLSearchParams({ q, page: String(page) });
-      if (kind) params.set('kind', kind);
+    queryKey,
+    async list({ q, page, filters }, signal) {
+      const params = new URLSearchParams({ ...filters, q, page: String(page) });
       return pageSchema.parse(await request(path + '?' + params, { signal }));
     },
     async save(input, id) {
@@ -49,9 +50,9 @@ function resource<T>(path: string, schema: ZodType<T>): CatalogResource<T> {
   };
 }
 
-export const materialResource = resource('/materials', materialSchema);
-export const categoryResource = resource('/materials/categories', categorySchema);
-export const supplierResource = resource('/materials/suppliers', supplierSchema);
+export const materialResource = catalogResource('/materials', materialSchema);
+export const categoryResource = catalogResource('/materials/categories', categorySchema);
+export const supplierResource = catalogResource('/materials/suppliers', supplierSchema);
 
 export async function loadCatalogOptions(signal: AbortSignal) {
   return catalogOptionsSchema.parse(await request('/materials/options', { signal }));

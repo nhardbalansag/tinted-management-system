@@ -11,10 +11,10 @@ import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
 import { inventoryKey } from '../features/inventory/inventory-api.js';
 import { catalogKey } from '../features/materials/catalog-api.js';
+import { vehicleKey } from '../features/vehicles/vehicle-api.js';
 import { logout, sessionKey, workspaceSettingsKey } from '../lib/api.js';
 
 const operations = [
-  { name: 'Vehicles', icon: Car },
   { name: 'Calculator', icon: Calculator },
   { name: 'Services', icon: Wrench },
 ];
@@ -67,6 +67,9 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/inventory" onClick={onNavigate} title="Inventory" aria-label="Inventory">
             <Boxes size={18} aria-hidden="true" /><span className="nav-label">Inventory</span>
           </NavLink>
+          <NavLink className="nav-item" to="/vehicles" onClick={onNavigate} title="Vehicles" aria-label="Vehicles">
+            <Car size={18} aria-hidden="true" /><span className="nav-label">Vehicles</span>
+          </NavLink>
         </PlannedItems>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
@@ -83,7 +86,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({
@@ -93,6 +96,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
       queryClient.removeQueries({ queryKey: workspaceSettingsKey });
       queryClient.removeQueries({ queryKey: catalogKey });
       queryClient.removeQueries({ queryKey: inventoryKey });
+      queryClient.removeQueries({ queryKey: vehicleKey });
       queryClient.setQueryData(sessionKey, null);
     },
   });

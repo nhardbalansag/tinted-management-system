@@ -59,8 +59,18 @@ The material catalog stores default purchase costs, conversions and low-stock th
 
 Each film-use movement supports one reusable rectangular remnant, valued separately from usable roll length. The build retained two upstream Zod annotation warnings.
 
+## TM3 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM3.1 Makes, models and variants | PASS | An upgrade from TM2 preserved the existing material, purchase and roll. API and browser checks created a make, model and multi-year variant, then looked it up by model year and body type. |
+| TM3.2 Reusable measurements | PASS | Saved standard and custom windows with measured dimensions, quantities, per-edge allowances, optional status, film and VLT. API tests rejected fractional millimeters, reversed year ranges and non-film assignments. |
+| TM3.3 References and editing | PASS | Verified installation notes and HTTPS image links. Saved window IDs survived edits and stale revisions returned conflicts. The database protected the referenced make, model and film. |
+| TM3.4 Verification | PASS | Lint, type checks, all 16 tests and the production build passed. npm audit reported zero known vulnerabilities. Desktop and narrow browser checks confirmed creation, viewing, filtering and editing. The compiled app served the vehicle route, protected its API and read back a 1462 mm measurement with its 22.5% VLT. |
+
+TM3 starts with an empty vehicle catalog. Reference images are stored as HTTPS links. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM3 Vehicle catalog
 - [ ] TM4 Material calculation engine
 - [ ] TM5 Services and pricing
 - [ ] TM6 Customer management

@@ -14,6 +14,10 @@ Low stock means on-hand lot quantity is at or below its configured threshold. A 
 
 Material purchases increase inventory. Incoming and outgoing cash follow actual payment dates. Completed installations recognize sales and their actual direct costs. A quotation can estimate materials without changing stock. Approved jobs reserve stock and completion records actual use, releases remaining reservations and writes a cost snapshot.
 
+A vehicle variant can describe one model year or an inclusive range. Window dimensions are entered in centimeters to one decimal place and stored in whole millimeters. Measurements are shop-entered and can include custom windows. Quantity counts matching panes. Cut allowance is stored in millimeters per edge, separately from the measured width and height. Optional windows stay marked for later selection. A window can use a tint film with its own saved VLT. Selecting a film fills an empty VLT field from the material catalog.
+
+Templates support installation notes and an optional HTTPS image link. Verify dimensions against the actual vehicle before cutting.
+
 Draft quotes use current prices and requirements. Issued versions preserve prices, costs and calculation inputs. A customer quotation includes customer-facing prices, coverage, terms and warranty. The owner version includes internal costs, supplier and profit information.
 
 Markup divides profit by cost. Margin divides profit by selling price. Discounts affect the final price and resulting margin. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.

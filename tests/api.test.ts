@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
-  Material, MaterialInput, ReceiptInput, StockMovementInput, SupplierInput,
+  Material, MaterialInput, ReceiptInput, StockMovementInput, SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
 import { createOwner } from '../apps/api/src/auth.js';
@@ -17,7 +17,7 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users,
+  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
 const origin = 'http://127.0.0.1:5173';
@@ -86,7 +86,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 3 });
+    expect(migrations).toEqual({ count: 4 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -428,5 +428,140 @@ describe('inventory ledger', () => {
     expect(ledger.items.find((row) => row.id === cutId)).toMatchObject({ reversed: true });
     expect(ledger.items.filter(({ reversalOfId }) => reversalOfId === cutId)).toHaveLength(1);
     expect(ledger.items.reduce((sum, { valueDeltaCentavos }) => sum + valueDeltaCentavos, 0)).toBe(1816001);
+  }, 15000);
+});
+
+describe('vehicle measurement catalog', () => {
+  it('upgrades a TM2 database while preserving received inventory and catalog records', () => {
+    const baseline = join(directory.path, 'tm2-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 3) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const upgrade = openDatabase(join(directory.path, 'tm3-upgrade.sqlite'), { create: true });
+    try {
+      migrate(upgrade.db, { migrationsFolder: baseline });
+      const material = upgrade.db.insert(materials).values({
+        code: 'TM3-LEGACY', name: 'Existing film', categoryId: 1, brand: '', kind: 'film', stockUnit: 'mm',
+        purchaseUnit: 'roll', purchaseQuantityBase: 30000, purchaseCostCentavos: 900000,
+        filmType: 'ceramic', rollWidthMm: 1520, vltBasisPoints: 2000,
+      }).returning({ id: materials.id }).get();
+      const receipt = upgrade.db.insert(purchases).values({
+        source: 'purchase', receivedOn: '2026-11-30', createdAt: 100, reference: 'Existing invoice', note: '',
+      }).returning({ id: purchases.id }).get();
+      upgrade.sqlite.prepare(
+        'INSERT INTO purchase_items (receipt_id, material_id, quantity_base, roll_count, width_mm, cost_centavos) VALUES (?, ?, 30000, 1, 1520, 900000)',
+      ).run(receipt.id, material.id);
+      upgrade.sqlite.exec('INSERT INTO inventory_lots (purchase_item_id, quantity_base, original_quantity_base, original_cost_centavos) VALUES (1, 30000, 30000, 900000)');
+      applyMigrations(upgrade);
+      applyMigrations(upgrade);
+      expect(upgrade.db.select().from(materials).get()).toMatchObject({ id: material.id, code: 'TM3-LEGACY' });
+      expect(upgrade.db.select().from(purchases).get()).toMatchObject({ id: receipt.id, reference: 'Existing invoice' });
+      expect(upgrade.db.select().from(inventoryLots).get()).toMatchObject({ quantityBase: 30000, originalCostCentavos: 900000 });
+      expect(upgrade.db.select().from(vehicleWindows).all()).toEqual([]);
+    } finally {
+      upgrade.sqlite.close();
+    }
+  });
+
+  it('saves and retrieves measured variants and protects their relationships and revision', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/vehicles/options')).status).toBe(401);
+    expect((await api('/vehicles/templates')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api(path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+
+    const make = await call('/vehicles/makes', 'POST', { name: 'Test Motors' });
+    expect(make.status).toBe(201);
+    const { id: makeId } = await make.json();
+    expect((await call('/vehicles/makes', 'POST', { name: 'test motors' })).status).toBe(409);
+    expect((await call('/vehicles/models', 'POST', { makeId: 999, name: 'Touring' })).status).toBe(400);
+    const model = await call('/vehicles/models', 'POST', { makeId, name: 'Touring' });
+    expect(model.status).toBe(201);
+    const { id: modelId } = await model.json();
+    expect((await call('/vehicles/models', 'POST', { makeId, name: 'touring' })).status).toBe(409);
+    expect((await call('/vehicles/makes/' + makeId, 'DELETE')).status).toBe(409);
+
+    const film = connection.db.insert(materials).values({
+      code: 'TEST-FILM-TM3', name: 'Test ceramic', kind: 'film', categoryId: 1, brand: '',
+      stockUnit: 'mm', purchaseUnit: 'roll', purchaseQuantityBase: 30000, purchaseCostCentavos: 900000,
+      filmType: 'ceramic', rollWidthMm: 1520, vltBasisPoints: 2000,
+    }).returning({ id: materials.id }).get();
+    const supply = connection.db.insert(materials).values({
+      code: 'TEST-SUPPLY-TM3', name: 'Test solution', kind: 'supply', categoryId: 2, brand: '',
+      stockUnit: 'ml', purchaseUnit: 'l', purchaseQuantityBase: 5000, purchaseCostCentavos: 40000,
+    }).returning({ id: materials.id }).get();
+    const options = await call('/vehicles/options').then((response) => response.json());
+    expect(options.models).toEqual([{ id: modelId, name: 'Touring', makeId, makeName: 'Test Motors' }]);
+    expect(options.films.map(({ id }: { id: number }) => id)).toEqual([film.id]);
+
+    const input: VehicleVariantInput = {
+      modelId, name: 'Limited', generation: 'Second generation', yearFrom: 2023, yearTo: 2026, body: 'sedan',
+      imageUrl: 'https://example.test/touring.png', notes: 'Measure again before cutting.',
+      windows: [
+        { id: null, name: 'Front glass', position: 'windshield', widthMm: 1450, heightMm: 850, quantity: 1,
+          allowanceMm: 15, optional: false, filmId: film.id, vltBasisPoints: 2250 },
+        { id: null, name: 'Rear quarter', position: 'quarter', widthMm: 350, heightMm: 300, quantity: 2,
+          allowanceMm: 5, optional: true, filmId: null, vltBasisPoints: null },
+      ],
+    };
+    const firstWindow = input.windows[0]!;
+    const secondWindow = input.windows[1]!;
+    const post = (body: object) => call('/vehicles/templates', 'POST', body);
+    expect((await post({ ...input, yearTo: 2022 })).status).toBe(400);
+    expect((await post({ ...input, imageUrl: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await post({ ...input, imageUrl: 'https://owner:secret@example.test/image.png' })).status).toBe(400);
+    expect((await post({ ...input, windows: [firstWindow, { ...secondWindow, widthMm: 350.5 }] })).status).toBe(400);
+    expect((await post({ ...input, windows: [{ ...firstWindow, filmId: supply.id }] })).status).toBe(400);
+
+    const created = await post(input);
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect((await post(input)).status).toBe(409);
+    const list: CatalogPage<VehicleVariantSummary> = await call('/vehicles/templates?q=Test+Motors+Touring&body=sedan&year=2025&pageSize=1')
+      .then((response) => response.json());
+    expect(list.items).toEqual([expect.objectContaining({ id, windowCount: 2, optionalCount: 1 })]);
+    expect((await call('/vehicles/templates?year=2022').then((response) => response.json())).total).toBe(0);
+    expect((await call('/vehicles/templates?body=truck').then((response) => response.json())).total).toBe(0);
+
+    const endpoint = '/vehicles/templates/' + id;
+    const detail: VehicleVariant = await call(endpoint).then((response) => response.json());
+    expect(detail).toMatchObject({ revision: 1, notes: input.notes, imageUrl: input.imageUrl });
+    const saved = detail.windows[0]!;
+    expect(saved).toMatchObject({ filmName: 'Test ceramic', vltBasisPoints: 2250, allowanceMm: 15, widthMm: 1450 });
+    expect(detail.windows[1]).toMatchObject({ optional: true, quantity: 2 });
+    expect((await call('/materials/' + film.id, 'DELETE')).status).toBe(409);
+    expect(() => connection.sqlite.prepare("UPDATE vehicle_windows SET film_id = ? WHERE id = ?").run(supply.id, saved.id))
+      .toThrow(/tint film only/);
+    expect(() => connection.sqlite.prepare("UPDATE materials SET kind = 'supply' WHERE id = ?").run(film.id))
+      .toThrow(/assigned to a vehicle window/);
+    expect((await call('/vehicles/models/' + modelId, 'DELETE')).status).toBe(409);
+
+    const update = {
+      ...input, notes: 'Rechecked on site.', revision: detail.revision,
+      windows: [{ ...firstWindow, id: saved.id, widthMm: 1451 }, { ...secondWindow, name: 'Custom vent', position: 'custom' }],
+    };
+    expect((await call(endpoint, 'PUT', { ...update, windows: [{ ...firstWindow, id: 999 }] })).status).toBe(400);
+    expect((await call(endpoint, 'PUT', update)).status).toBe(200);
+    expect((await call(endpoint, 'PUT', { ...update, notes: 'Stale notes' })).status).toBe(409);
+    const edited: VehicleVariant = await call(endpoint).then((response) => response.json());
+    expect(edited).toMatchObject({ revision: 2, notes: 'Rechecked on site.' });
+    expect(edited.windows[0]).toMatchObject({ id: saved.id, widthMm: 1451 });
+    expect(edited.windows[1]).toMatchObject({ position: 'custom', name: 'Custom vent', optional: true });
+    expect(edited.windows[1]?.id).not.toBe(detail.windows[1]?.id);
+
+    expect((await call('/vehicles/models/' + modelId, 'PUT', { makeId, name: 'Touring XL' })).status).toBe(204);
+    expect((await call(endpoint).then((response) => response.json())).modelName).toBe('Touring XL');
+    expect((await call(endpoint, 'DELETE')).status).toBe(204);
+    expect(connection.db.select().from(vehicleWindows).all()).toEqual([]);
+    expect((await call('/vehicles/models/' + modelId, 'DELETE')).status).toBe(204);
+    expect((await call('/vehicles/makes/' + makeId, 'DELETE')).status).toBe(204);
   }, 15000);
 });

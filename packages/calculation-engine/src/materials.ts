@@ -1,6 +1,6 @@
 import { roundCentavos } from './money.js';
 
-export type DecimalPlaces = 0 | 2 | 3;
+export type DecimalPlaces = 0 | 1 | 2 | 3;
 
 /** Convert decimal text into integer base units without binary floating-point rounding. */
 export function parseDecimalUnits(text: string, decimalPlaces: DecimalPlaces): number | null {

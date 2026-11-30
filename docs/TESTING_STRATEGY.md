@@ -8,4 +8,6 @@ TM1 checks exact decimal conversion and centavo rounding for film and supplies. 
 
 TM2 tests verify upgrades, atomic multi-line receipts, centavo allocation, idempotency, competing stock deductions, low-stock thresholds, remnant valuation and reversals. Browser checks exercise receipts, a roll movement and dashboard alerts using an isolated database.
 
+TM3 tests verify the upgrade from a database with existing inventory, protected catalog access, measurement validation, year and body filters, film relationships, revision conflicts, and window identity across edits. Browser smoke tests use a disposable database with synthetic vehicle entries.
+
 Future coverage will add packing edge cases and idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

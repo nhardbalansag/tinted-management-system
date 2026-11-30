@@ -16,3 +16,5 @@ export const apiErrorSchema = z.object({ error: z.string() }) satisfies z.ZodTyp
 export * from './materials.js';
 
 export * from './inventory.js';
+
+export * from './vehicles.js';

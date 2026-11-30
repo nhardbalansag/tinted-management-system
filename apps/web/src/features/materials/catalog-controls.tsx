@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { CatalogPage, MaterialKind } from '@tint/shared-types';
 import { ApiError } from '../../lib/api.js';
-import { catalogKey } from './catalog-api.js';
 import type { CatalogResource } from './catalog-api.js';
 
 export function catalogError(error: unknown) {
@@ -16,8 +15,8 @@ export function useCatalogPage<T>(resource: CatalogResource<T>, kind?: MaterialK
   const [page, setPage] = useState(1);
   const q = search.trim();
   const query = useQuery({
-    queryKey: [...catalogKey, resource.path, q, page, kind],
-    queryFn: ({ signal }) => resource.list({ q, page, kind }, signal),
+    queryKey: [...resource.queryKey, resource.path, q, page, kind],
+    queryFn: ({ signal }) => resource.list({ q, page, filters: kind ? { kind } : undefined }, signal),
     retry: false,
   });
 
@@ -128,7 +127,7 @@ export function useCatalogSave<T>(resource: CatalogResource<T>, id: number | und
   return useMutation({
     mutationFn: (input: object) => resource.save(input, id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: catalogKey });
+      await queryClient.invalidateQueries({ queryKey: resource.queryKey });
       saved();
     },
   });
@@ -146,7 +145,7 @@ export function CatalogDeleteDialog<T>({ resource, entity, record, close, remove
     mutationFn: () => resource.remove(record.id),
     onSuccess: async () => {
       removed();
-      await queryClient.invalidateQueries({ queryKey: catalogKey });
+      await queryClient.invalidateQueries({ queryKey: resource.queryKey });
     },
   });
   return (

@@ -9,6 +9,7 @@ import {
 } from '@tint/validation';
 import { offset, search } from '../catalog-query.js';
 import type { DatabaseConnection } from '../database/connection.js';
+import { getSqliteCode } from '../database/sqlite-error.js';
 import { materialCategories, materials, suppliers } from '../database/materials-schema.js';
 
 class CatalogError extends Error {
@@ -21,12 +22,6 @@ function parse<T>(schema: ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
   throw new CatalogError(400, result.error.issues[0]?.message ?? 'Check the catalog details.');
-}
-
-function getSqliteCode(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-  if ('code' in error && typeof error.code === 'string') return error.code;
-  return getSqliteCode(error.cause);
 }
 
 interface Writes<T> {
@@ -47,7 +42,7 @@ function addWriteRoutes<T>(router: Router, path: string, schema: ZodType<T>, wri
         throw new CatalogError(409, label === 'Material' ? 'That material code is already in use.' : label + ' name is already in use.');
       }
       if (label === 'Material' && code === 'SQLITE_CONSTRAINT_TRIGGER') {
-        throw new CatalogError(409, 'The material type and stock unit are locked by its inventory history.');
+        throw new CatalogError(409, 'This material’s type or stock unit is used by inventory or a vehicle template.');
       }
       if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
         throw new CatalogError(400, 'Choose a category and supplier that still exist.');

@@ -34,8 +34,20 @@ The material row stores the normalized quantity covered by its catalog purchase 
 
 Receipts, balance changes and their ledger entries commit together under an immediate SQLite transaction. Once inventory references a material, its kind and stock unit are locked and its catalog row is protected by foreign keys. Catalog price edits leave lot costs unchanged.
 
+## TM3 tables
+
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| vehicle_makes | Vehicle manufacturers | Case-insensitive uniqueness for standard ASCII names. |
+| vehicle_models | Named models within a make | Unique name by make. The parent make is protected while a model references it. |
+| vehicle_variants | A model, inclusive year range, generation, trim, body type and installation references | Unique identity by model, years, generation, trim and body. A revision protects against stale edits. |
+| vehicle_windows | Ordered measurements belonging to a single variant | Validates dimensions, quantity, allowance and VLT. A film assignment must reference a tint-film material. |
+
+TM3 creates an empty vehicle catalog. Saving a template applies metadata and measurement updates in one transaction. Existing window rows keep their IDs, and removing a variant removes its window rows. A referenced film retains its material type until its vehicle assignments are cleared.
+
 ## Future data domains
-- TM3–TM6 add makes, models, variants, windows, service packages, BOM items, labor and pricing rules, customers and customer vehicles.
+
+- TM4–TM6 add calculation inputs, service packages, BOM items, labor and pricing rules, customers and customer vehicles.
 - TM7–TM8 add quotations, versioned items and materials, jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 

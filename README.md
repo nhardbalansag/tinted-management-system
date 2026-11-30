@@ -25,6 +25,10 @@ Create your materials and suppliers in **Materials**, then open **Inventory** an
 
 Open **Lots & rolls** to record usage, damage, wastage, returns or count decreases. A film-use movement can save one measured remnant. Use **Movements** to review the ledger and reverse a correction. Stock and dashboard alerts use the thresholds saved in Materials.
 
+## Save vehicle measurements
+
+In **Vehicles**, create a make and model, then add a template for the relevant body type and model years. Enter window sizes in centimeters, the allowance in millimeters per edge, and the quantity of matching panes. Mark optional windows and attach a tint film or a VLT when useful. Add installation notes and an HTTPS link to a reference image if available.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

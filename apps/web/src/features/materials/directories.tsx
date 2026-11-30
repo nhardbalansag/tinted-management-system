@@ -17,7 +17,8 @@ interface DirectoryRecord {
 interface DirectoryField<T> {
   name: Exclude<Extract<keyof T, string>, 'id'>;
   label: string;
-  max: number;
+  max?: number;
+  options?: { value: number; label: string }[];
   type?: 'text' | 'email' | 'tel' | 'textarea';
   required?: boolean;
 }
@@ -34,7 +35,13 @@ function DirectoryEditor<T extends DirectoryRecord>({ entity, resource, fields, 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!save.isPending) save.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+    if (save.isPending) return;
+    const data = new FormData(event.currentTarget);
+    const input: Record<string, unknown> = Object.fromEntries(data);
+    for (const field of fields) {
+      if (field.options) input[field.name] = Number(data.get(field.name));
+    }
+    save.mutate(input);
   }
 
   return (
@@ -44,7 +51,12 @@ function DirectoryEditor<T extends DirectoryRecord>({ entity, resource, fields, 
           {fields.map((field) => (
             <label key={field.name} className={field.type === 'textarea' ? 'catalog-field catalog-field-wide' : 'catalog-field'}>
               <span>{field.label}</span>
-              {field.type === 'textarea' ? (
+              {field.options ? (
+                <select name={field.name} required={field.required} defaultValue={String(record?.[field.name] ?? '')}>
+                  <option value="">Choose a {field.label.toLowerCase()}</option>
+                  {field.options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              ) : field.type === 'textarea' ? (
                 <textarea name={field.name} rows={3} maxLength={field.max} defaultValue={String(record?.[field.name] ?? '')} />
               ) : (
                 <input name={field.name} required={field.required} maxLength={field.max} type={field.type ?? 'text'}
@@ -63,7 +75,7 @@ function DirectoryEditor<T extends DirectoryRecord>({ entity, resource, fields, 
   );
 }
 
-function Directory<T extends DirectoryRecord>({ entity, title, description, icon, resource, fields, columns }: {
+export function Directory<T extends DirectoryRecord>({ entity, title, description, icon, resource, fields, columns, addBlockedMessage }: {
   entity: string;
   title: string;
   description: string;
@@ -71,6 +83,7 @@ function Directory<T extends DirectoryRecord>({ entity, title, description, icon
   resource: CatalogResource<T>;
   fields: DirectoryField<T>[];
   columns: { label: string; content: (row: T) => ReactNode }[];
+  addBlockedMessage?: string;
 }) {
   const { search, changeSearch, page, setPage, query } = useCatalogPage(resource);
   const [editor, setEditor] = useState<T | null | undefined>(undefined);
@@ -90,7 +103,7 @@ function Directory<T extends DirectoryRecord>({ entity, title, description, icon
           <h2 id="directory-title">{title}</h2>
           <p>{description}</p>
         </div>
-        <button className="button-primary catalog-add" onClick={() => openEditor(null)}>
+        <button className="button-primary catalog-add" disabled={!!addBlockedMessage} onClick={() => openEditor(null)}>
           <Plus size={17} aria-hidden="true" /> Add {entity.toLowerCase()}
         </button>
       </div>
@@ -124,7 +137,7 @@ function Directory<T extends DirectoryRecord>({ entity, title, description, icon
             <div className="catalog-empty">
               <span className="icon-tile">{icon}</span>
               <strong>{search.trim() ? 'No matching ' + title.toLowerCase() : 'No ' + title.toLowerCase() + ' yet'}</strong>
-              <p>{search.trim() ? 'Try a different search.' : 'Add a ' + entity.toLowerCase() + ' to get started.'}</p>
+              <p>{search.trim() ? 'Try a different search.' : (addBlockedMessage ?? 'Add a ' + entity.toLowerCase() + ' to get started.')}</p>
             </div>
           )}
           <CatalogPager data={data} onChange={setPage} />

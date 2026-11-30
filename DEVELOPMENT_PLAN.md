@@ -32,6 +32,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM2.3 | Remnants and valuation | Save the measured rectangle from a removed film section and carry forward its share of cost. Reconcile remaining stock, remnant value and ledger deltas. Show low-stock alerts against catalog thresholds. |
 | TM2.4 | Verification | Verify protected routes, a clean upgrade, real browser operations at desktop and narrow widths, lint, type checks, automated tests and a production build. |
 
+## TM3 · Vehicle catalog
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM3.1 | Makes, models and variants | Upgrade without altering TM2 records. Manage makes and their models, save variants with a model year or range, generation, trim and body type, and search by vehicle. |
+| TM3.2 | Reusable measurements | Store each named window’s position, dimensions in millimeters, quantity, per-edge allowance, optional status, film and VLT. Allow custom windows and custom vehicle bodies. |
+| TM3.3 | References and editing | Save notes and an optional HTTPS image link. Keep existing measurement IDs during edits, reject stale updates, and protect referenced catalog records. |
+| TM3.4 | Verification | Verify the owner-only API, migration, desktop and narrow UI, lint, type checks, tests and production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

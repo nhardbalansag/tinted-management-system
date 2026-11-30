@@ -343,3 +343,20 @@ button:disabled { cursor: progress; opacity: .7; }
 .dashboard-alerts { @apply mt-4 divide-y divide-line; }
 .dashboard-alerts li { @apply flex flex-wrap items-center justify-between gap-2 py-3 text-sm; }
 .dashboard-inventory-link { @apply mt-3 inline-block text-sm font-semibold text-accent underline underline-offset-4; }
+
+.vehicle-year-filter input {
+  @apply min-h-10 w-full max-w-36 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink;
+}
+.vehicle-editor-windows { @apply mt-5 border-t border-line pt-4; }
+.vehicle-window-heading, .vehicle-window-actions { @apply flex flex-wrap items-center justify-between gap-2; }
+.vehicle-window-heading h3, .vehicle-reference h3 { @apply font-semibold; }
+.vehicle-window { @apply mt-3 min-w-0 rounded-lg border border-line p-3; }
+.vehicle-window legend { @apply px-1 text-sm font-semibold text-accent; }
+.vehicle-window-actions { @apply mt-3; }
+.vehicle-detail-caption { @apply mb-4 text-sm text-muted; }
+.vehicle-reference { @apply mb-4 rounded-lg border border-line bg-[#f6f9f8] px-4 py-3 text-sm; }
+.vehicle-reference p { @apply mt-1 whitespace-pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  .vehicle-year-filter input { max-width: none; }
+}
