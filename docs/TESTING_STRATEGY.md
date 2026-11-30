@@ -20,4 +20,4 @@ TM7 verifies a TM6 upgrade, shared stock coverage, discounts and totals, stale i
 
 TM8 verifies migration replay, approved-only conversion, concurrent conversion and completion retries, reservation capacity, restock and replan, cancellation, actual usage with offcut credits, frozen labor rates, protected stock movements and atomic completion and reversal. Browser checks exercise the compiled job and inventory views at desktop and narrow widths.
 
-Future financial tests will reconcile payments, refunds and job revenue. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.
+TM9 tests preserve completed jobs on upgrade, enforce the owner session, exercise concurrent deposits and competing receipts, cap refunds, preserve expense categories and reversals, and reconcile cash dates without changing job sales. Verify the payment and expense entry points in the desktop and narrow compiled app. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

@@ -10,7 +10,7 @@ Each receipt records the actual invoice or estimated opening cost. A film receip
 
 Each lot’s carrying value is the original price multiplied by the remaining share of its original quantity. Centavo allocation uses cumulative boundaries to make roll allocations and partial reductions reconcile. A used section of film can yield one reusable rectangular remnant sized within the removed section. Its area determines the share of the removed cost it retains. Remnants are counted and valued separately from the remaining linear roll length. Each remnant is used or removed as a whole piece.
 
-Low stock means on-hand lot quantity is at or below its configured threshold. A reversal appends entries for the latest unreversed movement on the selected stock item. When reversing a cut, restore any previously used or removed remnant from that cut first. Opening stock and purchases establish inventory values. Cash, refunds and job costs are recorded in later phases.
+Low stock means on-hand lot quantity is at or below its configured threshold. A reversal appends entries for the latest unreversed movement on the selected stock item. When reversing a cut, restore any previously used or removed remnant from that cut first. Opening stock and purchases establish inventory values. Job usage and recorded cash have their own records.
 
 Material purchases increase inventory. Incoming and outgoing cash follow actual payment dates. Completed installations recognize sales and their actual direct costs. A quotation can estimate materials without changing stock. Approved jobs reserve stock and completion records actual use, releases remaining reservations and writes a cost snapshot.
 
@@ -42,10 +42,16 @@ One job order references the approved version of a quotation. Conversion uses th
 
 Completion consumes the actual quantities recorded against individual lots, rolls or whole remnants. Each roll can return a reusable offcut with a proportional carrying value. Net material cost is the ledger value removed after offcut credit. Actual labor uses recorded minutes and the approved hourly rates. Equipment, overhead and additional costs retain the approved amounts.
 
-Completion and release of reservations commit in one transaction. Cancellation releases holds before completion. A successful whole-job reversal restores eligible stock through linked inventory movements and retains the original cost and sale snapshot for audit. Payments and cash balances follow in TM9.
+Completion and release of reservations commit in one transaction. Cancellation releases holds before completion. A successful whole-job reversal restores eligible stock through linked inventory movements and retains the original cost and sale snapshot for audit. Cash remains linked to the job after its status changes.
+
+A payment records money received for a job on its actual business date in Asia/Manila. Deposits can be recorded once a job exists. A completed job accepts a late-entered deposit dated on or before completion. Deposits and installments reduce the approved balance without changing the job sale. The balance is the approved total less receipts plus refunds. Cancellation and reversal set the amount due from the customer to zero and show any net receipt as a refund due.
+
+A refund references one original payment. The cumulative amount can reach the original receipt, and each refund date must be on or after its receipt date. To correct a posted payment, record the linked refund or correction before entering the replacement.
+
+Record paid operating expenses separately from material inventory purchases and job costs. Each expense keeps the category name in effect when it was posted. An expense reversal creates one opposite entry using the original amount and payment method, with a date and reason. Recorded cash activity sums job receipts less refunds and operating expenses plus expense reversals. Job sales and inventory values are tracked separately.
 
 A customer profile requires a name. Contact details, address and notes are optional, and profiles can share a name, email or phone. A customer vehicle requires a make and model. Its plate is optional and is stored in uppercase without spaces or hyphens. A nonblank plate identifies one vehicle per customer. A vehicle can link a saved measurement template, and an entered model year must fit the template's year range when saving that vehicle.
 
 Record past services by business date in Asia/Manila. A dated entry can reference a previously issued document and a vehicle registered to the same customer. These entries are a service record. Later phases manage prices, approvals, stock and payments using their own transactions.
 
-Owner inputs to confirm before relevant phases include actual vehicle measurements, allowances, film orientation, remnant thresholds, material prices and supplier terms, labor, overhead, warranty, taxation, rounding of selling prices, discounts and when deposits are accepted.
+Owner inputs to confirm before relevant phases include actual vehicle measurements, allowances, film orientation, remnant thresholds, material prices and supplier terms, labor, overhead, warranty, taxation, rounding of selling prices, discounts and any shop-specific deposit terms.

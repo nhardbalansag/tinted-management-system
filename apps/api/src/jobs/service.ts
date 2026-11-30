@@ -13,7 +13,7 @@ import { closeJobReservations, jobStockOptions, reserveJobStock } from './plans.
 
 type Db = DatabaseConnection['db'];
 type Job = typeof jobOrders.$inferSelect;
-const numberExpression = sql`printf('JO-%s-%04d', substr(${jobOrders.createdOn}, 1, 4), ${jobOrders.id})`;
+export const jobNumberExpression = sql`printf('JO-%s-%04d', substr(${jobOrders.createdOn}, 1, 4), ${jobOrders.id})`;
 const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: businessDefaults.timezone, dateStyle: 'short' });
 
 export class JobError extends Error {
@@ -36,7 +36,7 @@ function jobSummary(row: Job): JobSummary {
 
 export function listJobs(db: Db, query: { q: string; page: number; pageSize: number; status?: JobStatus }) {
   const where = and(
-    search(query.q, numberExpression, jobOrders.quotationNumber, jobOrders.customerName, jobOrders.vehicleLabel),
+    search(query.q, jobNumberExpression, jobOrders.quotationNumber, jobOrders.customerName, jobOrders.vehicleLabel),
     query.status ? eq(jobOrders.status, query.status) : undefined,
   );
   return db.transaction((tx) => {
@@ -88,7 +88,7 @@ function reservationRecord({ reservation, widthMm }: {
 
 export function listStockReservations(db: Db, query: { q: string; page: number; pageSize: number; filter: string }) {
   const where = and(
-    search(query.q, stockReservations.materialName, numberExpression, jobOrders.quotationNumber),
+    search(query.q, stockReservations.materialName, jobNumberExpression, jobOrders.quotationNumber),
     query.filter === 'active' ? isNull(stockReservations.releasedAt) : undefined,
     query.filter === 'finished' ? isNotNull(stockReservations.releasedAt) : undefined,
   );

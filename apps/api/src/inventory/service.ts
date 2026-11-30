@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { and, desc, eq, isNull, ne, notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { allocateStockCost } from '@tint/calculation-engine';
@@ -6,14 +5,15 @@ import { materialLimits } from '@tint/shared-types';
 import type { InventoryReverseInput, ReceiptInput, StockMovementInput } from '@tint/shared-types';
 import type { DatabaseConnection } from '../database/connection.js';
 import {
-  filmRemnants, inventoryLots, inventoryOperations, purchaseItems, purchases, stockMovements,
+  filmRemnants, inventoryLots, purchaseItems, purchases, stockMovements,
 } from '../database/inventory-schema.js';
 import { materials, suppliers } from '../database/materials-schema.js';
+import { recordOperation } from '../database/operations.js';
+import type { DatabaseTransaction } from '../database/operations.js';
 import { jobMaterialUsage } from '../database/jobs-schema.js';
 import { isRemnantReserved, reservedLotQuantity } from './reservations.js';
 
 type Db = DatabaseConnection['db'];
-type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
 type NewMovement = Omit<typeof stockMovements.$inferInsert, 'id' | 'createdAt'>;
 
 export class InventoryError extends Error {
@@ -22,23 +22,7 @@ export class InventoryError extends Error {
   }
 }
 
-export function recordOperation<T extends {requestId: string}>(
-  db: Db, name: string, input: T, write: (tx: Transaction) => number,
-) {
-  const digest = createHash('sha256').update(JSON.stringify([name, input])).digest('hex');
-  return db.transaction((tx) => {
-    const existing = tx.select().from(inventoryOperations).where(eq(inventoryOperations.id, input.requestId)).get();
-    if (existing) {
-      if (existing.digest !== digest) throw new InventoryError(409, 'This request was already used with different details.');
-      return { id: existing.resultId, replayed: true };
-    }
-    const resultId = write(tx);
-    tx.insert(inventoryOperations).values({ id: input.requestId, digest, resultId }).run();
-    return { id: resultId, replayed: false };
-  }, { behavior: 'immediate' });
-}
-
-function recordMovement(tx: Transaction, movement: NewMovement) {
+function recordMovement(tx: DatabaseTransaction, movement: NewMovement) {
   return tx.insert(stockMovements).values({ ...movement, createdAt: Date.now() })
     .returning({ id: stockMovements.id }).get().id;
 }
@@ -88,7 +72,7 @@ export function recordReceipt(db: Db, input: ReceiptInput) {
   });
 }
 
-function getLot(tx: Transaction, id: number) {
+function getLot(tx: DatabaseTransaction, id: number) {
   const result = tx.select({ lot: inventoryLots, widthMm: purchaseItems.widthMm, source: purchases.source, kind: materials.kind })
     .from(inventoryLots).innerJoin(purchaseItems, eq(inventoryLots.purchaseItemId, purchaseItems.id))
     .innerJoin(purchases, eq(purchaseItems.receiptId, purchases.id))
@@ -98,7 +82,7 @@ function getLot(tx: Transaction, id: number) {
   return result;
 }
 
-export function applyOutgoing(tx: Transaction, input: Omit<StockMovementInput, 'requestId'>) {
+export function applyOutgoing(tx: DatabaseTransaction, input: Omit<StockMovementInput, 'requestId'>) {
   const { reason, note } = input;
   if (input.remnantId !== null) {
     const remnant = tx.select().from(filmRemnants).where(eq(filmRemnants.id, input.remnantId)).get();
@@ -157,7 +141,7 @@ export function recordOutgoing(db: Db, input: StockMovementInput) {
   return recordOperation(db, 'movement', input, (tx) => applyOutgoing(tx, input));
 }
 
-export function applyStockReversal(tx: Transaction, input: Omit<InventoryReverseInput, 'requestId'>, jobReversal = false) {
+export function applyStockReversal(tx: DatabaseTransaction, input: Omit<InventoryReverseInput, 'requestId'>, jobReversal = false) {
   const original = tx.select().from(stockMovements).where(eq(stockMovements.id, input.movementId)).get();
   if (!original) throw new InventoryError(404, 'The stock movement was not found.');
   if (!jobReversal && tx.select({ id: jobMaterialUsage.movementId }).from(jobMaterialUsage)

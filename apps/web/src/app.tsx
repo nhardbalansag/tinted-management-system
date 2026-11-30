@@ -14,6 +14,12 @@ import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
+const FinanceLayout = lazy(() => import('./features/finance/cash-page.js').then((module) => ({ default: module.FinanceLayout })));
+const CashActivityPage = lazy(() => import('./features/finance/cash-page.js').then((module) => ({ default: module.CashActivityPage })));
+const AccountsPage = lazy(() => import('./features/finance/accounts-page.js').then((module) => ({ default: module.AccountsPage })));
+const JobPaymentsPage = lazy(() => import('./features/finance/accounts-page.js').then((module) => ({ default: module.JobPaymentsPage })));
+const ExpensesPage = lazy(() => import('./features/finance/expense-pages.js').then((module) => ({ default: module.ExpensesPage })));
+const ExpenseCategoriesPage = lazy(() => import('./features/finance/expense-pages.js').then((module) => ({ default: module.ExpenseCategoriesPage })));
 const JobOrdersPage = lazy(() => import('./features/jobs/job-pages.js').then((module) => ({ default: module.JobOrdersPage })));
 const JobOrderPage = lazy(() => import('./features/jobs/job-pages.js').then((module) => ({ default: module.JobOrderPage })));
 const QuotationsPage = lazy(() => import('./features/quotations/quotation-pages.js').then((module) => ({ default: module.QuotationsPage })));
@@ -105,6 +111,17 @@ export function App() {
         )} />
         <Route path="job-orders/:id" element={(
           <Suspense fallback={<p className="catalog-empty" role="status">Loading job order…</p>}><JobOrderPage /></Suspense>
+        )} />
+        <Route path="finances" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading finances…</p>}><FinanceLayout /></Suspense>
+        )}>
+          <Route index element={<AccountsPage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="cash" element={<CashActivityPage />} />
+          <Route path="categories" element={<ExpenseCategoriesPage />} />
+        </Route>
+        <Route path="finances/jobs/:id" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading payment account…</p>}><JobPaymentsPage /></Suspense>
         )} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

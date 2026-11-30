@@ -42,6 +42,7 @@ function useJobWrite<T, Result>(send: (input: T) => Promise<Result>, saved?: (va
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: jobKey }),
         queryClient.invalidateQueries({ queryKey: inventoryKey }),
+        queryClient.invalidateQueries({ queryKey: ['finances'] }),
         queryClient.invalidateQueries({ queryKey: ['calculator'] }),
         queryClient.invalidateQueries({ queryKey: ['services', 'preview'] }),
         queryClient.invalidateQueries({ queryKey: ['quotations', 'preview'] }),

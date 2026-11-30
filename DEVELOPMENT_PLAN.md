@@ -86,6 +86,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM8.3 | Actual usage and costing | Record measured roll lengths, whole remnants, supply usage and actual labor. Post usage, release holds and save the final cost in one transaction. Retries preserve one completion. Linked reversals keep the original record. |
 | TM8.4 | Verification | Verify upgrade and replay, competing holds, rollback, costing, desktop and narrow workflows, lint, types, tests and build. |
 
+## TM9 · Payments and expenses
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM9.1 | Job payments and balances | Upgrade TM8 while preserving completed jobs. Record deposits and partial payments by business date and payment method. Cap receipts at the open job balance and make retries safe. |
+| TM9.2 | Refunds | Link refunds to their original payment. Cap cumulative refunds at the amount received. Recalculate open balances and amounts held after a cancellation or job reversal. |
+| TM9.3 | Expenses and cash activity | Record operating expenses by category and reverse them through linked entries. Reconcile payments, refunds, expenses and reversals within an inclusive date range. |
+| TM9.4 | Verification | Verify migration replay, authorization, simultaneous writes, balances, immutable history, desktop and narrow workflows, lint, type checks, tests and production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

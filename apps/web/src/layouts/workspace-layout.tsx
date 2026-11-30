@@ -3,32 +3,11 @@ import {
   Boxes, Calculator, Car, ChartColumnIncreasing, ClipboardList, FileText, Layers3,
   LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, Users, Wrench, X,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
 import { logout, sessionKey } from '../lib/api.js';
-
-const business = [
-  { name: 'Finances', icon: ChartColumnIncreasing },
-];
-
-function PlannedItems({ label, items }: {
-  label: string; items: { name: string; icon: LucideIcon }[];
-}) {
-  return (
-    <div className="nav-group" role="group" aria-label={label}>
-      <p aria-hidden="true" className="nav-caption">{label}</p>
-      {items.map(({ name, icon: Icon }) => (
-        <span className="nav-item planned" key={name} title={name + ' (planned)'}>
-          <Icon size={18} aria-hidden="true" />
-          <span className="nav-label">{name}<span className="sr-only"> (planned)</span></span>
-        </span>
-      ))}
-    </div>
-  );
-}
 
 function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu?: () => void }) {
   return (
@@ -77,8 +56,10 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/job-orders" onClick={onNavigate} title="Job orders" aria-label="Job orders">
             <ClipboardList size={18} aria-hidden="true" /><span className="nav-label">Job orders</span>
           </NavLink>
+          <NavLink className="nav-item" to="/finances" onClick={onNavigate} title="Finances" aria-label="Finances">
+            <ChartColumnIncreasing size={18} aria-hidden="true" /><span className="nav-label">Finances</span>
+          </NavLink>
         </div>
-        <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
           <NavLink className="nav-item" to="/settings" onClick={onNavigate} title="Settings" aria-label="Settings">
             <Settings size={18} aria-hidden="true" /><span className="nav-label">Settings</span>
@@ -93,7 +74,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({

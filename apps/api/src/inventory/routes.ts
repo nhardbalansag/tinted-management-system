@@ -5,6 +5,7 @@ import {
   catalogIdSchema, inventoryQuerySchema, inventoryReverseSchema, receiptInputSchema, stockMovementSchema,
 } from '@tint/validation';
 import type { DatabaseConnection } from '../database/connection.js';
+import { OperationConflict } from '../database/operations.js';
 import {
   inventoryOptions, inventorySummary, listLots, listMovements, listReceipts, listRemnants, listStock, receiptDetail,
 } from './queries.js';
@@ -49,7 +50,7 @@ export function createInventoryRouter(db: DatabaseConnection['db']) {
   });
 
   const onError: ErrorRequestHandler = (error, _req, res, next) => {
-    if (error instanceof InventoryError) {
+    if (error instanceof InventoryError || error instanceof OperationConflict) {
       res.status(error.status).json({ error: error.message });
       return;
     }

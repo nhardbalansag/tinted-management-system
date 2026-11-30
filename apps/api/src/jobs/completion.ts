@@ -5,7 +5,8 @@ import { getCalculatorStock } from '../calculator/stock.js';
 import type { DatabaseConnection } from '../database/connection.js';
 import { filmRemnants, stockMovements } from '../database/inventory-schema.js';
 import { jobCompletions, jobLabor, jobMaterialUsage, jobOrders, jobReversals } from '../database/jobs-schema.js';
-import { applyOutgoing, applyStockReversal, recordOperation } from '../inventory/service.js';
+import { recordOperation } from '../database/operations.js';
+import { applyOutgoing, applyStockReversal } from '../inventory/service.js';
 import { closeJobReservations, jobStockOptions, stockKey } from './plans.js';
 import { checkJobRevision, estimatedCosts, JobError, jobNumber, jobSnapshot, readJob, sumCentavos } from './service.js';
 

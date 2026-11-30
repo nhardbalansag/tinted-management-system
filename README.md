@@ -61,7 +61,13 @@ Open an approved quotation and choose **Create job order**. The job holds availa
 
 Set the installation date and choose **Start installation**. To finish, choose **Complete job order** and enter measured stock quantities and labor minutes. Remove unused stock lines and enter offcut dimensions if you saved a reusable piece. Completion posts stock movements, releases holds and records the sale and cost. Equipment, overhead and additional costs use the approved quotation allocations.
 
-Use **Cancel job order** to release an open job’s reservations. Use **Reverse completion** for a finalized correction when the original stock movements are eligible for reversal. The job retains its original costs and linked movement history. Payment handling follows in TM9.
+Use **Cancel job order** to release an open job’s reservations. Use **Reverse completion** for a finalized correction when the original stock movements are eligible for reversal. The job retains its original costs and linked movement history. Use **Open payments** to see money received or refundable.
+
+## Record payments and expenses
+
+Open a job’s **Payments** page from the job or choose it under **Finances → Job balances**. Record the deposit or installment with its receipt date, payment method and reference. The account shows the approved total, receipts, refunds and the remaining balance. Use **Record refund** on the original payment to record a partial or full refund. Cancelled and reversed jobs show any net amount still held as a refund due.
+
+In **Finances → Expenses**, record paid operating costs. Add or rename categories under **Categories**. Use **Reverse** on a posted expense and enter its correction date and reason. **Cash activity** shows customer receipts and refunds, operating expenses and reversals within the chosen date range. Keep material purchases in **Inventory**.
 
 ## Local configuration
 

@@ -8,7 +8,8 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
-  ActualCalculation, CalculatorOptions, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
+  ActualCalculation, CalculatorOptions, CashEntry, CashTotals, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
+  Expense, ExpenseInput, JobAccount, PaymentInput, PaymentRefundInput,
   InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventoryReservation, InventorySummary, JobCompletionInput, JobDetail,
   Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
   ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
@@ -20,13 +21,18 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  customers, customerServiceHistory, customerVehicles, filmRemnants, inventoryLots, materialCategories, materials, pricingDefaults, purchases,
+  customers, customerServiceHistory, customerVehicles, expenseCategories, expenses, filmRemnants, inventoryLots, materialCategories, materials,
+  paymentRefunds, payments, pricingDefaults, purchases,
   jobCompletions, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
   stockReservations, suppliers,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
 import { recordReceipt } from '../apps/api/src/inventory/service.js';
+import { changeJob, convertQuotation } from '../apps/api/src/jobs/service.js';
+import { completeJob } from '../apps/api/src/jobs/completion.js';
+import { estimateQuotation } from '../apps/api/src/quotations/pricing.js';
+import { decideQuotation, issueQuotation, saveQuotation } from '../apps/api/src/quotations/service.js';
 import { saveServicePackage } from '../apps/api/src/services/service.js';
 import { getVariant, saveVariant } from '../apps/api/src/vehicles/service.js';
 
@@ -96,7 +102,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 8 });
+    expect(migrations).toEqual({ count: 9 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -1301,5 +1307,197 @@ describe('job orders and stock reservations', () => {
     connection.sqlite.close();
     connection = openDatabase(databasePath);
     expect(connection.db.select().from(jobReversals).all()).toHaveLength(1);
+  }, 20000);
+});
+
+function financeFixture(db: DatabaseConnection['db'], count = 1) {
+  const customer = db.insert(customers).values({ name: 'Finance fixture customer', email: '', phone: '', address: '', notes: '' })
+    .returning({ id: customers.id }).get();
+  const { id: packageId } = saveServicePackage(db, {
+    name: 'Finance fixture tint', description: '', coverage: 'none', positions: [], includeOptional: false, filmId: null,
+    wasteBasisPoints: 0, allowRotation: false, consumables: [], laborRateId: null, laborMinutes: 0,
+    equipmentCentavos: 0, additionalCentavos: 0, overhead: { type: 'fixed', value: 0 },
+    rule: { method: 'manual', value: 150000 }, vehicleRates: [],
+  });
+  const quote: QuotationInput = {
+    customerId: customer.id, customerVehicleId: null, templateId: null, shopName: 'Synthetic Tint Shop', shopContact: '',
+    validUntil: '2099-12-31', terms: 'Test terms.', warranty: 'Test warranty.',
+    lines: [{ packageId, discount: { type: 'percent', value: 0 } }],
+  };
+  const ids = Array.from({ length: count }, () => {
+    const { id } = saveQuotation(db, quote);
+    issueQuotation(db, id, 1, estimateQuotation(db, quote).token);
+    decideQuotation(db, id, { revision: 2, version: 1, outcome: 'approved', reference: 'Test approval' });
+    return convertQuotation(db, id).id;
+  });
+  return { ids, packageId };
+}
+
+async function financeApi() {
+  await createOwner(connection.db, credentials);
+  const api = await startApi();
+  const login = await api('/auth/login', loginRequest());
+  const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const call = (path: string, method = 'GET', body?: object) => api(path, {
+    method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return { api, call, post: (path: string, input: object) => call(path, 'POST', input) };
+}
+
+describe('job payments, expenses and recorded cash', () => {
+  it('upgrades a TM8 workspace without changing a completed job', () => {
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    const baseline = join(directory.path, 'tm8-migrations');
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 8) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+    const previous = openDatabase(join(directory.path, 'tm9-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      const { ids, packageId } = financeFixture(previous.db);
+      const id = ids[0]!;
+      changeJob(previous.db, id, { revision: 1, action: 'start' });
+      completeJob(previous.db, id, {
+        requestId: randomUUID(), revision: 2, usage: [], labor: [{ serviceId: packageId, minutes: 0 }], note: '',
+      });
+      const originalCompletion = previous.db.select().from(jobCompletions).get();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.db.select().from(jobCompletions).get()).toEqual(originalCompletion);
+      expect(previous.db.select().from(payments).all()).toEqual([]);
+      expect(previous.db.select().from(expenseCategories).all()).toHaveLength(7);
+    } finally {
+      previous.sqlite.close();
+    }
+  });
+
+  it('reconciles deposits, concurrent payments and refunds against the approved job amount', async () => {
+    const { api, call, post } = await financeApi();
+    expect((await api('/finances/cash')).status).toBe(401);
+    expect((await api('/finances/jobs/1/payments', {
+      method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}',
+    })).status).toBe(401);
+    const { db, sqlite } = connection;
+    const { ids, packageId } = financeFixture(db, 2);
+    const [id, otherId] = ids;
+    const account = '/finances/jobs/' + id;
+    const otherAccount = '/finances/jobs/' + otherId;
+    const receipt = account + '/payments';
+    const read = async (path = account) => await (await call(path)).json() as JobAccount;
+    const deposit: PaymentInput = {
+      requestId: randomUUID(), amountCentavos: 50000, kind: 'deposit', method: 'cash',
+      occurredOn: '2024-08-10', reference: 'DEP-TEST', note: 'Synthetic deposit',
+    };
+    expect((await post(receipt, { ...deposit, occurredOn: '9999-12-31' })).status).toBe(400);
+    expect((await post(receipt, { ...deposit, amountCentavos: 1.5 })).status).toBe(400);
+    const replays = await Promise.all([post(receipt, deposit), post(receipt, deposit)]);
+    expect(replays.map((res) => res.status).sort()).toEqual([200, 201]);
+    const { id: paymentId } = await replays[0]!.json() as { id: number };
+    expect((await post(receipt, { ...deposit, note: 'Conflicting retry' })).status).toBe(409);
+    expect(db.select().from(jobCompletions).all()).toEqual([]);
+    expect(db.select().from(stockMovements).all()).toEqual([]);
+    expect(await read()).toMatchObject({ status: 'scheduled', receivedCentavos: 50000, dueCentavos: 100000,
+      payments: [{ id: paymentId, kind: 'deposit', refundableCentavos: 50000 }] });
+
+    const partial = { ...deposit, kind: 'payment', amountCentavos: 70000, method: 'eWallet', occurredOn: '2024-08-11' };
+    const race = await Promise.all([post(receipt, { ...partial, requestId: randomUUID() }), post(receipt, { ...partial, requestId: randomUUID() })]);
+    expect(race.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect(await read()).toMatchObject({ receivedCentavos: 120000, netReceivedCentavos: 120000, dueCentavos: 30000 });
+
+    const jobPath = '/job-orders/' + id;
+    expect((await post(jobPath + '/start', { revision: 1 })).status).toBe(204);
+    expect((await post(jobPath + '/complete', {
+      requestId: randomUUID(), revision: 2, usage: [], labor: [{ serviceId: packageId, minutes: 0 }], note: '',
+    })).status).toBe(201);
+    expect(db.select().from(jobCompletions).get()).toMatchObject({ salesCentavos: 150000, totalCentavos: 0 });
+    expect((await post(receipt, { ...partial, requestId: randomUUID(), amountCentavos: 30000, occurredOn: '2024-08-12' })).status).toBe(201);
+    expect(await read()).toMatchObject({ status: 'completed', dueCentavos: 0, receivedCentavos: 150000 });
+
+    const refundPath = receipt + '/' + paymentId + '/refunds';
+    const refund: PaymentRefundInput = {
+      requestId: randomUUID(), amountCentavos: 20000, occurredOn: '2024-08-13', method: 'bank',
+      reference: 'REF-TEST', reason: 'Synthetic refund',
+    };
+    expect((await post(otherAccount + '/payments/' + paymentId + '/refunds', refund)).status).toBe(404);
+    expect((await post(refundPath, { ...refund, occurredOn: '2024-08-09' })).status).toBe(400);
+    expect((await post(refundPath, refund)).status).toBe(201);
+    expect((await post(refundPath, refund)).status).toBe(200);
+    expect((await post(refundPath, { ...refund, requestId: randomUUID(), amountCentavos: 30001 })).status).toBe(409);
+    expect(await read()).toMatchObject({ dueCentavos: 20000, netReceivedCentavos: 130000, refundedCentavos: 20000 });
+    expect(await (await call('/finances/accounts?filter=due&q=Finance')).json()).toMatchObject({ total: 2 });
+
+    expect((await post(jobPath + '/reverse', { revision: 3, requestId: randomUUID(), reason: 'Synthetic correction' })).status).toBe(201);
+    expect(await read()).toMatchObject({ status: 'reversed', dueCentavos: 0, refundDueCentavos: 130000 });
+    expect((await post(receipt, { ...deposit, requestId: randomUUID(), amountCentavos: 1 })).status).toBe(409);
+    expect(await (await call('/finances/accounts?filter=refundDue')).json()).toMatchObject({ total: 1, items: [{ id, refundDueCentavos: 130000 }] });
+    expect((await post(refundPath, { ...refund, requestId: randomUUID(), amountCentavos: 30000 })).status).toBe(201);
+    expect(await read()).toMatchObject({ refundDueCentavos: 100000 });
+    expect((await post(otherAccount + '/payments', { ...deposit, requestId: randomUUID(), amountCentavos: 10000 })).status).toBe(201);
+    expect((await post('/job-orders/' + otherId + '/cancel', { revision: 1, reason: 'Synthetic cancelled job' })).status).toBe(204);
+    expect(await read(otherAccount)).toMatchObject({ status: 'cancelled', dueCentavos: 0, refundDueCentavos: 10000 });
+
+    expect(() => sqlite.prepare('UPDATE payments SET amount_centavos = 1 WHERE id = ?').run(paymentId)).toThrow(/immutable/);
+    expect(() => sqlite.prepare('DELETE FROM payment_refunds').run()).toThrow(/immutable/);
+    expect(() => db.insert(paymentRefunds).values({
+      paymentId, amountCentavos: 1, occurredOn: '2024-08-14', method: 'cash', reference: '', reason: 'Test', postedAt: Date.now(),
+    }).run()).toThrow(/exceeds/);
+    await stopApi();
+    connection.sqlite.close();
+    connection = openDatabase(databasePath);
+    expect(connection.db.select().from(payments).all()).toHaveLength(4);
+    expect(connection.db.select().from(paymentRefunds).all()).toHaveLength(2);
+  }, 20000);
+
+  it('preserves expense categories and reversals, and reconciles cash within inclusive dates', async () => {
+    const { call, post } = await financeApi();
+    const { db, sqlite } = connection;
+    const { ids } = financeFixture(db);
+    const receipt = '/finances/jobs/' + ids[0] + '/payments';
+    const paid = await post(receipt, {
+      requestId: randomUUID(), amountCentavos: 100000, kind: 'deposit', method: 'eWallet',
+      occurredOn: '2024-08-11', reference: 'TEST-CASH', note: '',
+    });
+    expect(paid.status).toBe(201);
+    const { id: paymentId } = await paid.json() as { id: number };
+    expect((await post(receipt + '/' + paymentId + '/refunds', {
+      requestId: randomUUID(), amountCentavos: 20000, method: 'bank', occurredOn: '2024-08-13', reference: '', reason: 'Fixture refund',
+    })).status).toBe(201);
+
+    const category = await post('/finances/categories', { name: 'Shop supplies' });
+    expect(category.status).toBe(201);
+    const { id: categoryId } = await category.json() as { id: number };
+    expect((await post('/finances/categories', { name: 'shop supplies' })).status).toBe(409);
+    const expense: ExpenseInput = {
+      requestId: randomUUID(), categoryId, description: 'Synthetic shop supplies', payee: 'Fixture Vendor',
+      amountCentavos: 30000, occurredOn: '2024-08-12', method: 'cash', reference: 'EXP-TEST', note: '',
+    };
+    expect((await post('/finances/expenses', { ...expense, categoryId: 99999 })).status).toBe(400);
+    const spends = await Promise.all([post('/finances/expenses', expense), post('/finances/expenses', expense)]);
+    expect(spends.map((res) => res.status).sort()).toEqual([200, 201]);
+    const { id: expenseId } = await spends[0]!.json() as { id: number };
+    expect((await call('/finances/categories/' + categoryId, 'PUT', { name: 'Shop operations' })).status).toBe(204);
+    const list = await (await call('/finances/expenses?categoryId=' + categoryId + '&q=Fixture')).json() as CatalogPage<Expense>;
+    expect(list).toMatchObject({ total: 1, items: [{ id: expenseId, categoryName: 'Shop supplies', reversal: null }] });
+
+    const reversal = '/finances/expenses/' + expenseId + '/reversal';
+    const reverseInput = { requestId: randomUUID(), occurredOn: '2024-08-20', reason: 'Synthetic reversal' };
+    expect((await post(reversal, { ...reverseInput, occurredOn: '2024-08-10' })).status).toBe(400);
+    expect((await post(reversal, reverseInput)).status).toBe(201);
+    expect((await post(reversal, reverseInput)).status).toBe(200);
+    expect((await post(reversal, { ...reverseInput, requestId: randomUUID() })).status).toBe(409);
+    expect(() => sqlite.prepare('UPDATE expenses SET amount_centavos = 1 WHERE id = ?').run(expenseId)).toThrow(/immutable/);
+    expect(db.select().from(expenses).all()).toHaveLength(1);
+
+    const report = async (filters: string) => await (await call('/finances/cash' + filters)).json() as CatalogPage<CashEntry> & { summary: CashTotals };
+    const early = await report('?from=2024-08-11&to=2024-08-13&pageSize=1');
+    expect(early).toMatchObject({ total: 3, items: [{ kind: 'refund', amountCentavos: -20000 }],
+      summary: { receivedCentavos: 100000, refundedCentavos: 20000, expenseCentavos: 30000, reversedExpenseCentavos: 0, netCentavos: 50000 } });
+    expect(await report('?from=2024-08-20&to=2024-08-20')).toMatchObject({
+      items: [{ kind: 'expenseReversal', amountCentavos: 30000 }], summary: { netCentavos: 30000 },
+    });
+    expect((await report('')).summary).toMatchObject({ netCentavos: 80000 });
+    expect((await call('/finances/cash?from=2024-08-20&to=2024-08-11')).status).toBe(400);
   }, 20000);
 });

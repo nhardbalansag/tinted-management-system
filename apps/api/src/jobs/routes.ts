@@ -7,6 +7,7 @@ import {
   jobRevisionSchema, jobScheduleSchema,
 } from '@tint/validation';
 import type { DatabaseConnection } from '../database/connection.js';
+import { OperationConflict } from '../database/operations.js';
 import { getSqliteCode } from '../database/sqlite-error.js';
 import { InventoryError } from '../inventory/service.js';
 import { QuotationError } from '../quotations/pricing.js';
@@ -61,7 +62,7 @@ export function createJobsRouter(db: DatabaseConnection['db']) {
   });
 
   const onError: ErrorRequestHandler = (error, _req, res, next) => {
-    if (error instanceof JobError || error instanceof InventoryError || error instanceof QuotationError) {
+    if (error instanceof JobError || error instanceof InventoryError || error instanceof QuotationError || error instanceof OperationConflict) {
       res.status(error.status).json({ error: error.message });
       return;
     }

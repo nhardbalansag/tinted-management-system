@@ -125,8 +125,18 @@ Quotation approval records a decision received outside the app. Job-order creati
 
 Completion uses actual material and labor costs with the approved equipment, overhead and additional allocations. Payment handling follows in TM9. The build retained two upstream Zod annotation warnings.
 
+## TM9 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM9.1 Job payments and balances | PASS | Upgraded and replayed TM8 while preserving completed-job sales and costs. Owner-only API tests verified centavos, dates, deposits, partial payments and idempotent writes. Competing receipts could not exceed the approved balance. |
+| TM9.2 Refunds | PASS | Tests linked refunds to the original payment, rejected cross-job and excess refunds, and reconciled amounts due after cancellation or reversal. The browser recorded a ₱500 deposit, a ₱700 installment and a ₱200 refund, leaving ₱500 due on a ₱1,500 job. |
+| TM9.3 Expenses and cash activity | PASS | Verified category creation and rename, retention of the posted category name, one linked expense reversal and immutable originals. The browser recorded and reversed a ₱300 operating expense. Net recorded movement was ₱700 before the reversal date and ₱1,000 across all dates. |
+| TM9.4 Verification | PASS | Lint, type checks, all 37 tests and the production build passed. Drizzle regeneration reported no schema changes and npm audit found zero known vulnerabilities. The compiled app served Finances directly. Desktop and 390 px browser checks covered deposits, refunds, categorized expenses, reversals and cash activity after reload. |
+
+Payments and refunds record cash movements and keep job sales separate. Corrected entries remain linked to their originals. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM9 Payments and expenses
 - [ ] TM10 Financial reporting
 - [ ] TM11 Financial forecasting
 - [ ] TM12 Security and reliability

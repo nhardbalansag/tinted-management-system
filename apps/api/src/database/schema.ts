@@ -39,3 +39,5 @@ export * from './customers-schema.js';
 export * from './quotations-schema.js';
 
 export * from './jobs-schema.js';
+
+export * from './finance-schema.js';

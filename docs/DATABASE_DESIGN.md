@@ -30,7 +30,7 @@ The material row stores the normalized quantity covered by its catalog purchase 
 | inventory_lots | Individually numbered rolls and supply or equipment lots | A film line creates one lot per physical roll. Each lot snapshots original quantity and cost and bounds its remaining quantity. |
 | film_remnants | Individually numbered rectangular pieces salvaged from rolls | Each row links to its originating cut. Dimensions and allocated cost remain attached when its availability changes. |
 | stock_movements | Append-only stock and carrying-value ledger | References the lot, an optional remnant and any reversed movement. Triggers block edits and deletions. |
-| inventory_operations | Retry keys for receipt, movement and reversal requests | Binds each key to one validated payload and its result. |
+| inventory_operations | Retry keys shared by inventory, job completion and finance writes | Binds each key to one validated payload and its result. |
 
 Receipts, balance changes and their ledger entries commit together under an immediate SQLite transaction. Once inventory references a material, its kind and stock unit are locked and its catalog row is protected by foreign keys. Catalog price edits leave lot costs unchanged.
 
@@ -92,7 +92,20 @@ Issue checks the saved draft revision and latest preview in the same transaction
 
 Conversion, replanning and completion use immediate SQLite transactions. Stock triggers protect reservations from inventory changes, including manual movement reversals. Job completion and reversal use the inventory operation key for safe retries. Reporting can use the completion timestamp and sale amount with the linked reversal record.
 
+## TM9 tables
+
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| payments | Deposits and installments for an approved job | Job foreign key, whole centavos, business date and payment method. Receipts cannot exceed the outstanding job balance. |
+| payment_refunds | Refunds linked to an original payment | The cumulative amount cannot exceed the original receipt. The refund date cannot precede the receipt. |
+| expense_categories | Editable operating expense categories | Unique names and starter categories. |
+| expenses | Paid operating costs and the category name at posting | Category foreign key, whole centavos, payment date and immutable original record. |
+| expense_reversals | Offset for a posted expense | One immutable reversal per original expense, with its own date and reason. |
+
+Finance writes use immediate transactions and shared retry keys. SQL guards protect posted records, payment limits and linked corrections. Cash activity reads the four transaction sources together with signed amounts. Job sales remain sourced from job completions and their reversals.
+
 ## Future data domains
-- TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
+
+- TM10–TM13 add reporting, forecasting, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

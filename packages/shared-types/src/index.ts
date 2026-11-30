@@ -34,3 +34,5 @@ export * from './customers.js';
 export * from './quotations.js';
 
 export * from './jobs.js';
+
+export * from './finance.js';

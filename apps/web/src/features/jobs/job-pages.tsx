@@ -143,6 +143,7 @@ function Installation({ job }: { job: JobDetail }) {
           <button type="button" className="button-secondary" disabled={write.isPending}
             onClick={() => setDialog('cancel')}>Cancel job order</button>
         </>}
+        <Link to={'/finances/jobs/' + job.id} className="button-secondary">Open payments</Link>
         {job.status === 'completed' && <button type="button" className="button-secondary" onClick={() => setDialog('reverse')}>
           Reverse completion
         </button>}
