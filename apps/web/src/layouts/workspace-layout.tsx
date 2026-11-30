@@ -5,13 +5,14 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
+import { catalogKey } from '../features/materials/catalog-api.js';
 import { logout, sessionKey, workspaceSettingsKey } from '../lib/api.js';
 
 const operations = [
-  { name: 'Materials', icon: Layers3 },
   { name: 'Inventory', icon: Boxes },
   { name: 'Vehicles', icon: Car },
   { name: 'Calculator', icon: Calculator },
@@ -24,10 +25,13 @@ const business = [
   { name: 'Finances', icon: ChartColumnIncreasing },
 ];
 
-function PlannedItems({ label, items }: { label: string; items: {name: string; icon: LucideIcon}[] }) {
+function PlannedItems({ label, items, children }: {
+  label: string; items: { name: string; icon: LucideIcon }[]; children?: ReactNode;
+}) {
   return (
     <div className="nav-group" role="group" aria-label={label}>
       <p aria-hidden="true" className="nav-caption">{label}</p>
+      {children}
       {items.map(({ name, icon: Icon }) => (
         <span className="nav-item planned" key={name} title={name + ' (planned)'}>
           <Icon size={18} aria-hidden="true" />
@@ -56,7 +60,11 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
             <LayoutDashboard size={18} aria-hidden="true" /><span className="nav-label">Dashboard</span>
           </NavLink>
         </div>
-        <PlannedItems label="Operations · planned" items={operations} />
+        <PlannedItems label="Operations" items={operations}>
+          <NavLink className="nav-item" to="/materials" onClick={onNavigate} title="Materials" aria-label="Materials">
+            <Layers3 size={18} aria-hidden="true" /><span className="nav-label">Materials</span>
+          </NavLink>
+        </PlannedItems>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
           <NavLink className="nav-item" to="/settings" onClick={onNavigate} title="Settings" aria-label="Settings">
@@ -71,13 +79,15 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
 export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const title = pathname.startsWith('/materials') ? 'Materials' : (pathname === '/settings' ? 'Settings' : 'Dashboard');
   const queryClient = useQueryClient();
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: async () => {
       await queryClient.cancelQueries();
       queryClient.removeQueries({ queryKey: workspaceSettingsKey });
+      queryClient.removeQueries({ queryKey: catalogKey });
       queryClient.setQueryData(sessionKey, null);
     },
   });
@@ -111,7 +121,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
               <Menu size={22} aria-hidden="true" />
             </button>
             <span className="topbar-divider" aria-hidden="true" />
-            <span className="topbar-page">{location.pathname === '/settings' ? 'Settings' : 'Dashboard'}</span>
+            <span className="topbar-page">{title}</span>
           </div>
           <div className="owner-controls">
             <span className="owner-email" title={owner.email}>{owner.email}</span>

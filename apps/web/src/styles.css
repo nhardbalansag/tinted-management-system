@@ -235,3 +235,90 @@ button:disabled { cursor: progress; opacity: .7; }
   .metric-grid { grid-template-columns: minmax(0, 1fr); }
   .owner-controls { max-width: 51%; }
 }
+
+.catalog-workspace { min-width: 0; }
+.catalog-tabs {
+  @apply mb-5 flex flex-wrap gap-x-5 border-b border-line text-sm font-semibold text-muted;
+}
+.catalog-tabs a { padding: 11px 4px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.catalog-tabs a:hover, .catalog-tabs a[aria-current="page"] { color: #086752; }
+.catalog-tabs a[aria-current="page"] { border-bottom-color: #086752; }
+.catalog-card { min-width: 0; }
+.catalog-toolbar {
+  @apply flex flex-wrap items-center justify-between gap-4 p-5;
+}
+.catalog-toolbar h2, .catalog-dialog-title h2 { @apply text-xl leading-snug font-semibold; }
+.catalog-toolbar p { @apply mt-1 text-sm text-muted; }
+.catalog-add, .button-secondary, .button-danger {
+  @apply inline-flex items-center justify-center gap-2;
+}
+.button-secondary {
+  @apply min-h-10 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink;
+}
+.button-secondary:enabled:hover { @apply bg-emerald-50; }
+.button-danger { @apply min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white; }
+.button-danger:enabled:hover { @apply bg-red-800; }
+.catalog-filters {
+  @apply flex flex-wrap items-center gap-3 border-y border-line bg-[#f6f9f8] px-5 py-3;
+}
+.catalog-search {
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-muted;
+  max-width: 390px;
+}
+.catalog-search:focus-within { outline: 2px solid #008568; outline-offset: 2px; }
+.catalog-search input { @apply min-h-10 min-w-0 flex-1 text-sm text-ink; outline: none; }
+.catalog-filter select, .catalog-field :is(input, select, textarea) {
+  @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink;
+}
+.catalog-filter select, .catalog-field select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #50635d 50%),
+    linear-gradient(135deg, #50635d 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 30px;
+}
+.catalog-scroll { overflow-x: auto; }
+.catalog-scroll:focus-visible { outline-offset: -2px; }
+.catalog-table { @apply w-full text-left text-sm; }
+.catalog-table :is(th, td) { @apply border-b border-line px-4 py-3 align-middle; }
+.catalog-table :is(th, td):first-child { padding-left: 20px; }
+.catalog-table :is(th, td):last-child { padding-right: 20px; }
+.catalog-table thead th { @apply bg-[#f6f9f8] text-sm font-semibold text-muted; white-space: nowrap; }
+.catalog-table tbody th { @apply min-w-[145px] font-semibold; }
+.catalog-table :is(th, td) { overflow-wrap: anywhere; }
+.catalog-table tbody tr:hover { @apply bg-[#f9fbfa]; }
+.catalog-number { @apply tabular-nums; white-space: nowrap; }
+.catalog-cell-meta { @apply mt-1 block text-xs font-normal text-muted; }
+.catalog-row-actions { @apply inline-flex items-center gap-1; }
+.catalog-empty {
+  @apply flex min-h-48 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted;
+}
+.catalog-empty strong { @apply text-base text-ink; }
+.catalog-status { @apply border-b border-line bg-emerald-50 px-5 py-2 text-sm text-accent; }
+.catalog-pager { @apply flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted; }
+.catalog-page-buttons { @apply flex flex-wrap items-center gap-2; }
+.catalog-dialog {
+  @apply fixed inset-0 m-auto overflow-y-auto rounded-2xl border border-line bg-white p-5 shadow-xl;
+  width: min(640px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+}
+.catalog-dialog::backdrop { background: #0d201aa8; }
+.catalog-dialog-title { @apply mb-4 flex items-center justify-between gap-3; }
+.catalog-fields { @apply grid grid-cols-2 gap-x-4 gap-y-3; }
+.catalog-field { @apply grid min-w-0 gap-1.5 text-sm font-semibold; }
+.catalog-field :is(input, select, textarea) { @apply font-normal; }
+.catalog-field-wide { grid-column: 1 / -1; }
+.catalog-costing { @apply mt-4 rounded-lg border border-line bg-[#f3f9f6] px-4 py-3; }
+.catalog-costing h3 { @apply mb-2 text-sm font-semibold text-accent; }
+.catalog-costing dl { @apply flex flex-wrap gap-x-7 gap-y-2; }
+.catalog-costing dt, .catalog-costing p { @apply text-sm text-muted; }
+.catalog-costing dd { @apply font-semibold tabular-nums; }
+.catalog-dialog-actions { @apply mt-4 flex flex-wrap items-center justify-end gap-2; }
+
+@media (max-width: 620px) {
+  .catalog-filters > * { flex: 1 1 100%; max-width: none; }
+  .catalog-fields { grid-template-columns: minmax(0, 1fr); }
+  .catalog-tabs { column-gap: 13px; }
+}

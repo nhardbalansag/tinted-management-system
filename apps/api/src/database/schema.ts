@@ -25,3 +25,5 @@ export const settings = sqliteTable('settings', {
 }, (table) => [
   check('settings_singleton', sql`${table.id} = 1`),
 ]);
+
+export * from './materials-schema.js';

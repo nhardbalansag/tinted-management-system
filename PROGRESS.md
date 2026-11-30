@@ -35,11 +35,20 @@ Verified on Windows with Node.js 24.12.0 and npm 11.6.2. The implementation uses
 | packages | Shared contracts, Zod schemas and calculation primitives |
 | docs and tests | Architecture, database design, business rules, testing strategy and eight automated tests |
 
-The production build succeeded. Rollup reported two annotation warnings from Zod and stripped the affected comments. Future phases cover role-based access, password recovery, backups, domain modules and deployment. TM1 requires explicit owner approval.
+The production build succeeded. Rollup reported two annotation warnings from Zod and stripped the affected comments. Future phases cover role-based access, password recovery, backups, domain modules and deployment.
+
+## TM1 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM1.1 Catalog persistence | PASS | The Drizzle migration upgrades a TM0 database and replays cleanly. The test preserved the owner, an existing session, and workspace settings. The migration seeded seven unit codes and three editable categories. |
+| TM1.2 Materials and suppliers | PASS | Owner-only API tests covered create, search, filter, pagination, update and delete. They verified duplicate detection, invalid unit and threshold rejection, and reference protection for categories and suppliers. Browser checks created a category and supplier, linked the supplier to a film, edited the film by keyboard, and filtered the catalog. |
+| TM1.3 Conversion and costing | PASS | Automated and browser checks confirmed that a ₱9,000 roll measuring 1.52 × 30 m gives 45.60 m², ₱300.00 per linear meter and ₱197.37 per m². Browser edits updated the preview and the saved rates. The tests also covered liquid and piece costs. |
+| TM1.4 Verification | PASS | Linters, type checks, 12 tests and the production build passed. npm audit reported zero known vulnerabilities. The browser verified a narrow layout with a scrollable table and no page-wide overflow. The compiled app served a direct Materials route and loaded the film saved in the development browser. |
+
+The material catalog stores default purchase costs, conversions and low-stock thresholds. TM2 covers actual purchases, stock balances, inventory alerts, and roll tracking. The build retained the two Rollup annotation warnings from Zod recorded in TM0.
 
 ## Subsequent phases
-
-- [ ] TM1 Materials management
 - [ ] TM2 Inventory management
 - [ ] TM3 Vehicle catalog
 - [ ] TM4 Material calculation engine

@@ -1,6 +1,6 @@
 # Tint Shop Management System
 
-TM0 establishes a local, single-shop owner workspace. It includes sign-in, the dashboard and settings shell, and SQLite-backed sessions and business defaults.
+Tint Shop Management is a local, single-shop owner workspace. Use **Materials** to manage tint film, consumables, reusable equipment, categories and suppliers. The catalog calculates film area and unit costs from the purchase price and quantity.
 
 ## First run
 
@@ -14,6 +14,10 @@ npm run dev
 ```
 
 Open [the development workspace](http://127.0.0.1:5173) and sign in with the credentials you created. The Express API listens on port 3001. Its [health endpoint](http://127.0.0.1:3001/api/health) returns HTTP 200 when SQLite and the workspace defaults are available.
+
+## Upgrade an existing workspace
+
+Run `npm run db:migrate` from the checkout root after pulling the TM1 changes. Existing owner accounts and business settings carry over. Restart the development servers after the migration, or run `npm run build` and `npm start` for the built app.
 
 ## Local configuration
 

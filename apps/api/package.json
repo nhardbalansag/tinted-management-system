@@ -5,6 +5,7 @@
   "private": true,
   "dependencies": {
     "@inquirer/prompts": "^7.8.0",
+    "@tint/calculation-engine": "0.1.0",
     "@tint/shared-types": "0.1.0",
     "@tint/validation": "0.1.0",
     "better-sqlite3": "^12.4.1",

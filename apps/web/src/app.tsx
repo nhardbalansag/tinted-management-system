@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes } from 'react-router';
 import { Dashboard } from './features/dashboard.js';
+import { CatalogLayout } from './features/materials/catalog-layout.js';
+import { CategoryDirectory, SupplierDirectory } from './features/materials/directories.js';
+import { MaterialList } from './features/materials/material-list.js';
 import { SignIn } from './features/sign-in.js';
 import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
@@ -35,6 +38,11 @@ export function App() {
     <Routes>
       <Route element={<WorkspaceLayout owner={session.data} />}>
         <Route index element={<Dashboard />} />
+        <Route path="materials" element={<CatalogLayout />}>
+          <Route index element={<MaterialList />} />
+          <Route path="categories" element={<CategoryDirectory />} />
+          <Route path="suppliers" element={<SupplierDirectory />} />
+        </Route>
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

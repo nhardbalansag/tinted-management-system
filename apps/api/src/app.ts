@@ -8,6 +8,7 @@ import { signInSchema } from '@tint/validation';
 import { getSessionOwner, revokeSession, SESSION_DURATION_MS, signInOwner } from './auth.js';
 import type { DatabaseConnection } from './database/connection.js';
 import { settings } from './database/schema.js';
+import { createMaterialsRouter } from './materials/routes.js';
 
 interface AppOptions {
   connection: DatabaseConnection;
@@ -116,6 +117,8 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
     }
     res.json(workspace);
   });
+
+  api.use('/materials', requireOwner, createMaterialsRouter(db));
 
   api.use((_req, res) => {
     res.status(404).json({ error: 'API route not found.' });

@@ -12,3 +12,5 @@ export const workspaceSettingsSchema = z.object({
   timezone: z.string().min(1),
 }) satisfies z.ZodType<WorkspaceSettings>;
 export const apiErrorSchema = z.object({ error: z.string() }) satisfies z.ZodType<ApiErrorBody>;
+
+export * from './materials.js';

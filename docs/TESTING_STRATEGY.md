@@ -4,4 +4,6 @@ Run npm run lint, npm run typecheck, npm test and npm run build from the checkou
 
 TM0 verification covers configuration, native SQLite foreign keys and WAL, durable bootstrap defaults, protected settings, cookie/session lifecycle and separate development and compiled web/API integration. Check the authenticated shell at desktop and mobile widths and exercise its keyboard controls.
 
-Business-phase coverage will add fixture-based monetary calculations, units, packing edge cases, stock contention and idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.
+TM1 checks exact decimal conversion and centavo rounding for film and supplies. Its SQLite and HTTP tests verify a TM0-to-TM1 upgrade, owner-only catalog access, CRUD, filtering, pagination, validation, calculated costs and the restriction on deleting referenced records. Browser checks use an isolated database and cover the film cost preview and the narrow catalog layout.
+
+Future coverage will add packing edge cases, stock contention and idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

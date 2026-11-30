@@ -5,6 +5,7 @@
   "private": true,
   "dependencies": {
     "@tanstack/react-query": "^5.90.0",
+    "@tint/calculation-engine": "0.1.0",
     "@tint/shared-types": "0.1.0",
     "@tint/validation": "0.1.0",
     "lucide-react": "^0.555.0",

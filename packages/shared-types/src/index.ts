@@ -18,3 +18,5 @@ export interface HealthStatus {
 export interface ApiErrorBody {
   error: string;
 }
+
+export * from './materials.js';

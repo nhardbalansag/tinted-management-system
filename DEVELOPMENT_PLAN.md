@@ -14,6 +14,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM0.6 | Integration | Vite same-origin proxy and compiled Express serving the built SPA reach the same API and durable SQLite configuration. Verify database-aware health, public error boundaries and protected workspace settings. |
 | TM0.7 | Developer workflow | Document environment configuration and first-run, development, migration, test and built-app commands. Run the exit audit and record PASS, FAIL or BLOCKED for each item. |
 
+## TM1 · Materials management
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM1.1 | Catalog persistence | Migrate an existing TM0 database without changing owner, session or settings data. Add unit references and editable categories. |
+| TM1.2 | Materials and suppliers | Create, search, filter, edit and delete catalog records through owner-only API and UI. Track film specifications and thresholds, separate reusable equipment from consumables, and protect referenced categories and suppliers. |
+| TM1.3 | Conversion and costing | Normalize metric quantities and package sizes. Recalculate film area and unit costs when dimensions or cost change. The standard ₱9,000 film fixture gives 45.60 m², ₱300.00 per linear meter and ₱197.37 per m². |
+| TM1.4 | Verification | Run lint, type checks, tests and a production build. Verify the live workflow at desktop and narrow widths and record the results before handoff. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

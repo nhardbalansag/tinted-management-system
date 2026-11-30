@@ -1,16 +1,18 @@
 import { once } from 'node:events';
-import { mkdtempDisposableSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { businessDefaults } from '@tint/shared-types';
+import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
+import type { CatalogPage, Material, MaterialInput, SupplierInput } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
 import { createOwner } from '../apps/api/src/auth.js';
 import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
-import { sessions, settings, users } from '../apps/api/src/database/schema.js';
+import { materialCategories, materials, sessions, settings, units, users } from '../apps/api/src/database/schema.js';
 
 const origin = 'http://127.0.0.1:5173';
 const credentials = { email: 'owner@example.test', password: 'a test-only passphrase' };
@@ -78,7 +80,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 1 });
+    expect(migrations).toEqual({ count: 2 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -162,5 +164,122 @@ describe('SQLite and the Express API', () => {
     expect(await api('/auth/session', { headers: { cookie } }).then((r) => r.status)).toBe(200);
     connection.db.update(sessions).set({ expiresAt: Date.now() - 1 }).run();
     expect(await api('/auth/session', { headers: { cookie } }).then((r) => r.status)).toBe(401);
+  });
+});
+
+describe('materials catalog', () => {
+  it('upgrades a TM0 database and preserves its owner, sessions and settings on replay', () => {
+    const baseline = join(directory.path, 'tm0-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    copyFileSync(new URL('0000_foundation.sql', original), join(baseline, '0000_foundation.sql'));
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }));
+
+    const upgrade = openDatabase(join(directory.path, 'upgrade.sqlite'), { create: true });
+    try {
+      migrate(upgrade.db, { migrationsFolder: baseline });
+      upgrade.db.insert(users).values({
+        id: 1, email: 'legacy@example.test', passwordHash: 'test fixture', createdAt: 100,
+      }).run();
+      upgrade.db.insert(sessions).values({ userId: 1, tokenDigest: 'existing-session', expiresAt: 1234 }).run();
+      upgrade.db.update(settings).set({ timezone: 'Asia/Singapore' }).run();
+
+      applyMigrations(upgrade);
+      applyMigrations(upgrade);
+      expect(upgrade.db.select().from(users).get()).toMatchObject({ email: 'legacy@example.test' });
+      expect(upgrade.db.select().from(sessions).get()).toMatchObject({ tokenDigest: 'existing-session' });
+      expect(upgrade.db.select().from(settings).get()).toMatchObject({ currency: 'PHP', timezone: 'Asia/Singapore' });
+      expect(upgrade.db.select().from(materialCategories).all()).toHaveLength(3);
+      expect(upgrade.db.select().from(units).all().map(({ code }) => code).sort()).toEqual(Object.keys(unitDefinitions).sort());
+      expect(upgrade.db.select().from(materials).all()).toEqual([]);
+    } finally {
+      upgrade.sqlite.close();
+    }
+  });
+
+  it('persists catalog CRUD with protected records, unit checks and authoritative costing', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/materials')).status).toBe(401);
+    expect((await api('/materials/options')).status).toBe(401);
+    expect((await api('/materials/suppliers', { method: 'POST', headers: { origin } })).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api('/materials' + path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+
+    const category = await call('/categories', 'POST', { name: 'Premium films' });
+    expect(category.status).toBe(201);
+    const { id: categoryId } = await category.json();
+    expect((await call('/categories', 'POST', { name: 'premium films' })).status).toBe(409);
+
+    const supplierInput: SupplierInput = {
+      name: 'Film Source', contactName: 'Test contact', email: 'orders@example.test', phone: '', notes: '',
+    };
+    const supplier = await call('/suppliers', 'POST', supplierInput);
+    expect(supplier.status).toBe(201);
+    const { id: supplierId } = await supplier.json();
+    expect((await call('/suppliers/' + supplierId, 'PUT', { ...supplierInput, name: 'Film Direct' })).status).toBe(204);
+
+    const film: MaterialInput = {
+      name: 'Ceramic 20%', code: ' tf-0001 ', kind: 'film', brand: 'Test brand', categoryId, supplierId,
+      stockUnit: 'mm', purchaseUnit: 'roll', purchaseQuantityBase: 30000, purchaseCostCentavos: 900000,
+      lowStockThresholdBase: 5000, rollWidthMm: 1520, filmType: 'nanoCeramic', vltBasisPoints: 2000,
+      warrantyMonths: 60,
+    };
+    expect((await call('/', 'POST', { ...film, stockUnit: 'ml' })).status).toBe(400);
+    expect((await call('/', 'POST', { ...film, lowStockThresholdBase: -1 })).status).toBe(400);
+    expect((await call('/', 'POST', { ...film, vltBasisPoints: 10001 })).status).toBe(400);
+    expect((await call('/', 'POST', { ...film, categoryId: 9999 })).status).toBe(400);
+    const created = await call('/', 'POST', film);
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect((await call('/', 'POST', film)).status).toBe(409);
+    expect((await call('/categories/' + categoryId, 'DELETE')).status).toBe(409);
+    expect((await call('/suppliers/' + supplierId, 'DELETE')).status).toBe(409);
+
+    const supply: MaterialInput = {
+      ...film, name: 'Application solution', code: 'SUP-1', kind: 'supply', stockUnit: 'ml', purchaseUnit: 'l',
+      purchaseQuantityBase: 5000, purchaseCostCentavos: 40000, lowStockThresholdBase: null,
+      rollWidthMm: null, filmType: null, vltBasisPoints: null, warrantyMonths: null,
+    };
+    expect((await call('/', 'POST', { ...supply, purchaseUnit: 'm' })).status).toBe(400);
+    expect((await call('/', 'POST', supply)).status).toBe(201);
+    const equipment: MaterialInput = {
+      ...supply, name: 'Heat gun', code: 'EQ-1', kind: 'equipment', stockUnit: 'piece', purchaseUnit: 'piece',
+      purchaseQuantityBase: 1, purchaseCostCentavos: 120000,
+    };
+    expect((await call('/', 'POST', equipment)).status).toBe(201);
+    expect((await call('/', 'POST', { ...equipment, code: 'EQ-2', stockUnit: 'ml' })).status).toBe(400);
+
+    const result: CatalogPage<Material> = await call('/?q=%25&kind=film&pageSize=1').then((response) => response.json());
+    expect(result.total).toBe(1);
+    expect(result.items[0]).toMatchObject({
+      code: 'TF-0001',
+      supplierName: 'Film Direct',
+      costing: { unitCostCentavos: 30000, areaMm2: 45600000, costPerSquareMeterCentavos: 19737 },
+    });
+    const page: CatalogPage<Material> = await call('/?pageSize=1&page=2').then((response) => response.json());
+    expect(page.total).toBe(3);
+    expect(page.items[0]?.id).toBe(id);
+
+    expect((await call('/' + id, 'PUT', { ...film, purchaseCostCentavos: 1200000 })).status).toBe(204);
+    const recosted: CatalogPage<Material> = await call('/?kind=film').then((response) => response.json());
+    expect(recosted.items[0]?.costing).toMatchObject({ unitCostCentavos: 40000, costPerSquareMeterCentavos: 26316 });
+    expect((await call('/' + id, 'DELETE')).status).toBe(204);
+    expect((await call('/' + id, 'DELETE')).status).toBe(404);
+    expect((await call('/categories/' + categoryId, 'PUT', { name: 'Shop materials' })).status).toBe(204);
+    expect((await call('/categories?q=Shop+materials').then((response) => response.json())).items)
+      .toEqual([{ id: categoryId, name: 'Shop materials' }]);
+    expect((await call('/categories/' + categoryId, 'DELETE')).status).toBe(409);
+
+    for (const item of connection.db.select().from(materials).all()) {
+      expect((await call('/' + item.id, 'DELETE')).status).toBe(204);
+    }
+    expect((await call('/categories/' + categoryId, 'DELETE')).status).toBe(204);
+    expect((await call('/suppliers/' + supplierId, 'DELETE')).status).toBe(204);
+    expect((await call('/suppliers?q=Film+Direct').then((response) => response.json())).total).toBe(0);
   });
 });

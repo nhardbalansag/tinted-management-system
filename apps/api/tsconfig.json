@@ -9,6 +9,7 @@
     "declaration": true
   },
   "references": [
+    { "path": "../../packages/calculation-engine" },
     { "path": "../../packages/shared-types" },
     { "path": "../../packages/validation" }
   ],
