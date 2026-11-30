@@ -23,6 +23,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM1.3 | Conversion and costing | Normalize metric quantities and package sizes. Recalculate film area and unit costs when dimensions or cost change. The standard ₱9,000 film fixture gives 45.60 m², ₱300.00 per linear meter and ₱197.37 per m². |
 | TM1.4 | Verification | Run lint, type checks, tests and a production build. Verify the live workflow at desktop and narrow widths and record the results before handoff. |
 
+## TM2 · Inventory management
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM2.1 | Receipts and migration | Preserve TM1 data on upgrade. Record multi-line receipts, lot-specific costs and a ledger entry for every received lot or roll in one atomic transaction. |
+| TM2.2 | Rolls, lots and movements | Show original and remaining quantities. Record material use, damage, wastage, supplier returns and count corrections. Reject negative stock and duplicate writes. Correct errors with linked reversals. |
+| TM2.3 | Remnants and valuation | Save the measured rectangle from a removed film section and carry forward its share of cost. Reconcile remaining stock, remnant value and ledger deltas. Show low-stock alerts against catalog thresholds. |
+| TM2.4 | Verification | Verify protected routes, a clean upgrade, real browser operations at desktop and narrow widths, lint, type checks, automated tests and a production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

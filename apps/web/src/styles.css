@@ -322,3 +322,24 @@ button:disabled { cursor: progress; opacity: .7; }
   .catalog-fields { grid-template-columns: minmax(0, 1fr); }
   .catalog-tabs { column-gap: 13px; }
 }
+
+.inventory-metrics { margin-bottom: 18px; }
+.inventory-metrics dd, .metric dd { overflow-wrap: anywhere; }
+.stock-alert {
+  @apply inline-block rounded-md bg-amber-50 px-2 py-1 text-sm font-semibold text-amber-900;
+  white-space: nowrap;
+}
+.inventory-dialog-caption { @apply mb-4 text-sm text-muted; overflow-wrap: anywhere; }
+.inventory-inline-error { @apply my-3 flex flex-wrap items-center gap-3; }
+.inventory-feedback { @apply mb-3 rounded-lg border; }
+.inventory-receipt-line {
+  @apply relative my-4 min-w-0 rounded-lg border border-line px-3 pb-3 pt-2;
+}
+.inventory-receipt-line legend { @apply px-1 text-sm font-semibold text-accent; }
+.inventory-receipt-line > .icon-button { position: relative; margin: -5px 0 4px auto; display: grid; }
+.inventory-check { @apply flex min-h-9 items-center gap-2 text-sm font-semibold; }
+.inventory-check input { @apply h-4 w-4 accent-accent; }
+.inventory-receipt-total { @apply mt-3 flex flex-wrap justify-between gap-2 py-2; }
+.dashboard-alerts { @apply mt-4 divide-y divide-line; }
+.dashboard-alerts li { @apply flex flex-wrap items-center justify-between gap-2 py-3 text-sm; }
+.dashboard-inventory-link { @apply mt-3 inline-block text-sm font-semibold text-accent underline underline-offset-4; }

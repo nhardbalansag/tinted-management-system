@@ -14,3 +14,5 @@ export const workspaceSettingsSchema = z.object({
 export const apiErrorSchema = z.object({ error: z.string() }) satisfies z.ZodType<ApiErrorBody>;
 
 export * from './materials.js';
+
+export * from './inventory.js';

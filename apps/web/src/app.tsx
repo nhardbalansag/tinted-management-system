@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes } from 'react-router';
 import { Dashboard } from './features/dashboard.js';
+import { InventoryLayout } from './features/inventory/inventory-layout.js';
+import { LotsView, MovementsView, ReceiptsView, RemnantsView, StockView } from './features/inventory/inventory-views.js';
 import { CatalogLayout } from './features/materials/catalog-layout.js';
 import { CategoryDirectory, SupplierDirectory } from './features/materials/directories.js';
 import { MaterialList } from './features/materials/material-list.js';
@@ -42,6 +44,13 @@ export function App() {
           <Route index element={<MaterialList />} />
           <Route path="categories" element={<CategoryDirectory />} />
           <Route path="suppliers" element={<SupplierDirectory />} />
+        </Route>
+        <Route path="inventory" element={<InventoryLayout />}>
+          <Route index element={<StockView />} />
+          <Route path="lots" element={<LotsView />} />
+          <Route path="remnants" element={<RemnantsView />} />
+          <Route path="receipts" element={<ReceiptsView />} />
+          <Route path="movements" element={<MovementsView />} />
         </Route>
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

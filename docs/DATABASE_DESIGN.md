@@ -21,9 +21,20 @@ Drizzle schema lives in apps/api/src/database/schema.ts and generated SQL and me
 
 The material row stores the normalized quantity covered by its catalog purchase price. A roll or pack derives its conversion from that quantity. For tint film this quantity is also the roll length in millimeters. Square-millimeter area and unit costs are computed from the stored fields. The migration adds unit codes and three starter categories.
 
-## Future data domains
+## TM2 tables
 
-- TM2 adds purchases, purchase items, lots, individual film rolls, remnants and stock movements.
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| purchases | Supplier purchases, opening balances and positive count adjustments | Optional supplier link, recorded receipt date, and retained reference and notes. |
+| purchase_items | Measured quantity and cost by material per receipt line | Foreign keys to the receipt and material. Film lines include roll count and width. |
+| inventory_lots | Individually numbered rolls and supply or equipment lots | A film line creates one lot per physical roll. Each lot snapshots original quantity and cost and bounds its remaining quantity. |
+| film_remnants | Individually numbered rectangular pieces salvaged from rolls | Each row links to its originating cut. Dimensions and allocated cost remain attached when its availability changes. |
+| stock_movements | Append-only stock and carrying-value ledger | References the lot, an optional remnant and any reversed movement. Triggers block edits and deletions. |
+| inventory_operations | Retry keys for receipt, movement and reversal requests | Binds each key to one validated payload and its result. |
+
+Receipts, balance changes and their ledger entries commit together under an immediate SQLite transaction. Once inventory references a material, its kind and stock unit are locked and its catalog row is protected by foreign keys. Catalog price edits leave lot costs unchanged.
+
+## Future data domains
 - TM3–TM6 add makes, models, variants, windows, service packages, BOM items, labor and pricing rules, customers and customer vehicles.
 - TM7–TM8 add quotations, versioned items and materials, jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.

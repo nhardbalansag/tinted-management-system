@@ -27,3 +27,5 @@ export const settings = sqliteTable('settings', {
 ]);
 
 export * from './materials-schema.js';
+
+export * from './inventory-schema.js';

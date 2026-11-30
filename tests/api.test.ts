@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -6,13 +7,18 @@ import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
-import type { CatalogPage, Material, MaterialInput, SupplierInput } from '@tint/shared-types';
+import type {
+  CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
+  Material, MaterialInput, ReceiptInput, StockMovementInput, SupplierInput,
+} from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
 import { createOwner } from '../apps/api/src/auth.js';
 import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
-import { materialCategories, materials, sessions, settings, units, users } from '../apps/api/src/database/schema.js';
+import {
+  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users,
+} from '../apps/api/src/database/schema.js';
 
 const origin = 'http://127.0.0.1:5173';
 const credentials = { email: 'owner@example.test', password: 'a test-only passphrase' };
@@ -80,7 +86,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 2 });
+    expect(migrations).toEqual({ count: 3 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -282,4 +288,145 @@ describe('materials catalog', () => {
     expect((await call('/suppliers/' + supplierId, 'DELETE')).status).toBe(204);
     expect((await call('/suppliers?q=Film+Direct').then((response) => response.json())).total).toBe(0);
   });
+});
+
+describe('inventory ledger', () => {
+  it('upgrades a stocked catalog from TM1 without inventing inventory', () => {
+    const baseline = join(directory.path, 'tm1-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 2) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const upgrade = openDatabase(join(directory.path, 'tm2-upgrade.sqlite'), { create: true });
+    try {
+      migrate(upgrade.db, { migrationsFolder: baseline });
+      const id = upgrade.db.insert(materials).values({
+        code: 'TM1-01', name: 'Legacy solution', categoryId: 2, brand: '', kind: 'supply', stockUnit: 'ml',
+        purchaseUnit: 'l', purchaseQuantityBase: 1000, purchaseCostCentavos: 1100, lowStockThresholdBase: 500,
+      }).returning({ id: materials.id }).get().id;
+      applyMigrations(upgrade);
+      applyMigrations(upgrade);
+      expect(upgrade.db.select().from(materials).get()).toMatchObject({ id, lowStockThresholdBase: 500 });
+      expect(upgrade.db.select().from(inventoryLots).all()).toEqual([]);
+      expect(upgrade.db.select().from(stockMovements).all()).toEqual([]);
+    } finally {
+      upgrade.sqlite.close();
+    }
+  });
+
+  it('posts atomic receipts, reconciles lot and remnant values, and reverses corrections', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/inventory/summary')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api(path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const film: MaterialInput = {
+      code: 'FILM-01', name: 'Ledger ceramic', kind: 'film', brand: '', categoryId: 1, supplierId: null,
+      stockUnit: 'mm', purchaseUnit: 'roll', purchaseQuantityBase: 30000, purchaseCostCentavos: 900000,
+      lowStockThresholdBase: 34000, filmType: 'ceramic', rollWidthMm: 1520, vltBasisPoints: 2000, warrantyMonths: null,
+    };
+    const supply: MaterialInput = {
+      ...film, code: 'SUP-01', name: 'Ledger solution', kind: 'supply', stockUnit: 'ml', purchaseUnit: 'l',
+      categoryId: 2, purchaseQuantityBase: 5000, purchaseCostCentavos: 40000, lowStockThresholdBase: null,
+      filmType: null, rollWidthMm: null, vltBasisPoints: null,
+    };
+    const filmId = connection.db.insert(materials).values(film).returning({ id: materials.id }).get().id;
+    const supplyId = connection.db.insert(materials).values(supply).returning({ id: materials.id }).get().id;
+    const supplierId = (await (await call('/materials/suppliers', 'POST', {
+      name: 'Receipt supplier', contactName: '', email: '', phone: '', notes: '',
+    })).json()).id;
+    const filmLine = { materialId: filmId, quantityBase: 30000, widthMm: 1520, rollCount: 2, costCentavos: 1800001 };
+    const liquidLine = { materialId: supplyId, quantityBase: 5000, widthMm: null, rollCount: 1, costCentavos: 40000 };
+    const receipt: ReceiptInput = {
+      requestId: randomUUID(), source: 'purchase', supplierId, receivedOn: '2026-11-30',
+      reference: 'Invoice 80', note: '', lines: [filmLine, liquidLine],
+    };
+    const postReceipt = (input: ReceiptInput) => call('/inventory/purchases', 'POST', input);
+    const bad = await postReceipt({ ...receipt, lines: [filmLine, { ...liquidLine, rollCount: 2 }] });
+    expect(bad.status).toBe(400);
+    expect(connection.db.select().from(purchases).all()).toEqual([]);
+    expect(connection.db.select().from(stockMovements).all()).toEqual([]);
+
+    const posted = await postReceipt(receipt);
+    expect(posted.status).toBe(201);
+    const { id } = await posted.json();
+    const replay = await postReceipt(receipt);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual({ id, replayed: true });
+    expect((await postReceipt({ ...receipt, reference: 'Changed invoice' })).status).toBe(409);
+    const recorded: InventoryReceiptDetail = await call('/inventory/purchases/' + id).then((r) => r.json());
+    expect(recorded).toMatchObject({ supplierName: 'Receipt supplier', totalCentavos: 1840001, lineCount: 2 });
+    expect(recorded.lines[0]).toMatchObject({ rollCount: 2, widthMm: 1520 });
+
+    const lotPage: CatalogPage<InventoryLot> = await call('/inventory/lots?pageSize=3').then((r) => r.json());
+    expect(lotPage.total).toBe(3);
+    expect(lotPage.items.map((lot) => lot.originalCostCentavos)).toEqual([40000, 900000, 900001]);
+    const roll = lotPage.items[1]!;
+    const liquid = lotPage.items[0]!;
+    const postMovement = (input: StockMovementInput) => call('/inventory/movements', 'POST', input);
+    const reverse = (movementId: number) => call('/inventory/reversals', 'POST', {
+      requestId: randomUUID(), movementId, note: 'Correction',
+    });
+    const summary = (): Promise<InventorySummary> => call('/inventory/summary').then((r) => r.json());
+    const movement: StockMovementInput = {
+      requestId: randomUUID(), lotId: roll.id, remnantId: null, quantityBase: 26000,
+      reason: 'used', note: 'Window installation', remnant: { widthMm: 1000, lengthMm: 3000 },
+    };
+
+    expect((await postMovement({ ...movement, remnant: { widthMm: 1600, lengthMm: 3000 } })).status).toBe(400);
+    expect((await summary()).valueCentavos).toBe(1840001);
+    const cut = await postMovement(movement);
+    expect(cut.status).toBe(201);
+    const cutId = (await cut.json()).id;
+    expect((await postMovement(movement)).status).toBe(200);
+    expect((await postMovement({ ...movement, requestId: randomUUID(), remnant: null })).status).toBe(409);
+    expect(await summary()).toMatchObject({
+      valueCentavos: 1119212, activeRolls: 2, activeRemnants: 1, lowCount: 1,
+      alerts: [{ id: filmId, quantityBase: 34000, remnantAreaMm2: 3000000 }],
+    });
+    const remnants: CatalogPage<InventoryRemnant> = await call('/inventory/remnants?filter=active').then((r) => r.json());
+    const remnant = remnants.items[0]!;
+    expect(remnant).toMatchObject({ widthMm: 1000, lengthMm: 3000, available: true, costCentavos: 59211 });
+    const damaged = await postMovement({
+      requestId: randomUUID(), lotId: null, remnantId: remnant.id, quantityBase: null,
+      reason: 'damaged', note: 'Damaged on rack', remnant: null,
+    });
+    expect(damaged.status).toBe(201);
+    expect((await summary()).activeRemnants).toBe(0);
+    expect((await reverse(cutId)).status).toBe(409);
+    expect((await reverse((await damaged.json()).id)).status).toBe(201);
+    expect((await reverse(cutId)).status).toBe(201);
+    expect((await reverse(cutId)).status).toBe(409);
+
+    const returned: StockMovementInput = {
+      requestId: randomUUID(), lotId: liquid.id, remnantId: null, quantityBase: 4000,
+      reason: 'returned', note: 'Return unused liquid', remnant: null,
+    };
+    const competing = await Promise.all([postMovement(returned), postMovement({ ...returned, requestId: randomUUID() })]);
+    expect(competing.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect((await summary()).valueCentavos).toBe(1808001);
+
+    expect((await postReceipt({
+      ...receipt, requestId: randomUUID(), source: 'countIncrease', supplierId: null, note: 'Found sealed solution',
+      lines: [{ ...liquidLine, quantityBase: 1000, costCentavos: 8000 }],
+    })).status).toBe(201);
+    expect((await summary()).valueCentavos).toBe(1816001);
+    expect((await call('/materials/' + filmId, 'DELETE')).status).toBe(409);
+    expect((await call('/materials/' + supplyId, 'PUT', {
+      ...supply, stockUnit: 'piece', purchaseUnit: 'piece',
+    })).status).toBe(409);
+    expect((await call('/materials/suppliers/' + supplierId, 'DELETE')).status).toBe(409);
+    expect(() => connection.db.delete(stockMovements).run()).toThrow(/reversal/);
+
+    const ledger: CatalogPage<InventoryMovement> = await call('/inventory/movements?pageSize=50').then((r) => r.json());
+    expect(ledger.items.find((row) => row.id === cutId)).toMatchObject({ reversed: true });
+    expect(ledger.items.filter(({ reversalOfId }) => reversalOfId === cutId)).toHaveLength(1);
+    expect(ledger.items.reduce((sum, { valueDeltaCentavos }) => sum + valueDeltaCentavos, 0)).toBe(1816001);
+  }, 15000);
 });

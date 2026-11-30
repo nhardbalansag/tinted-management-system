@@ -1,5 +1,4 @@
-import { and, asc, count, eq, or, sql } from 'drizzle-orm';
-import type { SQLWrapper } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import type { ErrorRequestHandler } from 'express';
 import type { ZodType } from 'zod';
@@ -8,6 +7,7 @@ import type { Material, MaterialInput } from '@tint/shared-types';
 import {
   catalogIdSchema, catalogQuerySchema, categoryInputSchema, materialInputSchema, materialQuerySchema, supplierInputSchema,
 } from '@tint/validation';
+import { offset, search } from '../catalog-query.js';
 import type { DatabaseConnection } from '../database/connection.js';
 import { materialCategories, materials, suppliers } from '../database/materials-schema.js';
 
@@ -21,18 +21,6 @@ function parse<T>(schema: ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
   throw new CatalogError(400, result.error.issues[0]?.message ?? 'Check the catalog details.');
-}
-
-function search(query: string, ...fields: SQLWrapper[]) {
-  if (!query) return undefined;
-  const pattern = '%' + query.replace(/[!%_]/g, (character) => '!' + character) + '%';
-  return or(...fields.map((field) => sql`${field} LIKE ${pattern} ESCAPE '!'`));
-}
-
-type PageQuery = { page: number; pageSize: number };
-
-function offset({ page, pageSize }: PageQuery) {
-  return (page - 1) * pageSize;
 }
 
 function getSqliteCode(error: unknown): string | undefined {
@@ -57,6 +45,9 @@ function addWriteRoutes<T>(router: Router, path: string, schema: ZodType<T>, wri
       const code = getSqliteCode(error);
       if (code === 'SQLITE_CONSTRAINT_UNIQUE') {
         throw new CatalogError(409, label === 'Material' ? 'That material code is already in use.' : label + ' name is already in use.');
+      }
+      if (label === 'Material' && code === 'SQLITE_CONSTRAINT_TRIGGER') {
+        throw new CatalogError(409, 'The material type and stock unit are locked by its inventory history.');
       }
       if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
         throw new CatalogError(400, 'Choose a category and supplier that still exist.');

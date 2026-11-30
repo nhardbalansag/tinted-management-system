@@ -6,4 +6,6 @@ TM0 verification covers configuration, native SQLite foreign keys and WAL, durab
 
 TM1 checks exact decimal conversion and centavo rounding for film and supplies. Its SQLite and HTTP tests verify a TM0-to-TM1 upgrade, owner-only catalog access, CRUD, filtering, pagination, validation, calculated costs and the restriction on deleting referenced records. Browser checks use an isolated database and cover the film cost preview and the narrow catalog layout.
 
-Future coverage will add packing edge cases, stock contention and idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.
+TM2 tests verify upgrades, atomic multi-line receipts, centavo allocation, idempotency, competing stock deductions, low-stock thresholds, remnant valuation and reversals. Browser checks exercise receipts, a roll movement and dashboard alerts using an isolated database.
+
+Future coverage will add packing edge cases and idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

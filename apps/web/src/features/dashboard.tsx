@@ -1,5 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { Archive, BarChart3, CalendarDays, CircleDollarSign, Package, TrendingUp, Wallet } from 'lucide-react';
+import { Link } from 'react-router';
 import { businessDefaults } from '@tint/shared-types';
+import { getInventorySummary, summaryKey } from './inventory/inventory-api.js';
+import { formatStockQuantity } from './inventory/inventory-controls.js';
+import { formatPesos } from './materials/format.js';
 
 const metrics = [
   { name: 'Total sales', icon: CircleDollarSign },
@@ -9,6 +14,7 @@ const metrics = [
 ];
 
 export function Dashboard() {
+  const inventory = useQuery({ queryKey: summaryKey, queryFn: ({ signal }) => getInventorySummary(signal), retry: false });
   const month = new Intl.DateTimeFormat('en-PH', {
     month: 'long', year: 'numeric', timeZone: businessDefaults.timezone,
   }).format();
@@ -27,7 +33,8 @@ export function Dashboard() {
           <div className="card metric" key={name}>
             <span className="icon-tile"><Icon size={19} aria-hidden="true" /></span>
             <dt>{name}</dt>
-            <dd><span aria-hidden="true">—</span><span className="sr-only">No data available</span></dd>
+            <dd>{name === 'Inventory value' && inventory.data ? formatPesos(inventory.data.valueCentavos)
+              : <><span aria-hidden="true">—</span><span className="sr-only">No data available</span></>}</dd>
           </div>
         ))}
       </dl>
@@ -50,13 +57,26 @@ export function Dashboard() {
             <h2 id="inventory-title">Inventory alerts</h2>
             <p>Materials that need attention</p>
           </div>
-          <div className="inventory-placeholder">
-            <div className="empty-content">
-              <span className="icon-tile"><Archive size={21} aria-hidden="true" /></span>
-              <strong>Inventory tracking is planned</strong>
-              <p>Low-stock alerts will appear here once inventory is set up.</p>
+          {inventory.data?.alerts.length ? (
+            <ul className="dashboard-alerts">
+              {inventory.data.alerts.map((item) => (
+                <li key={item.id}>
+                  <span><strong>{item.name}</strong><span className="catalog-cell-meta">{item.code}</span></span>
+                  <span className="stock-alert">{formatStockQuantity(item.quantityBase, item.stockUnit)} remaining</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="inventory-placeholder">
+              <div className="empty-content">
+                <span className="icon-tile"><Archive size={21} aria-hidden="true" /></span>
+                <strong>{inventory.isPending ? 'Loading stock alerts…'
+                  : inventory.isError ? 'Inventory data is unavailable' : 'No low-stock alerts'}</strong>
+                {inventory.isError && <button className="button-secondary mt-3" onClick={() => void inventory.refetch()}>Try again</button>}
+              </div>
             </div>
-          </div>
+          )}
+          <Link className="dashboard-inventory-link" to="/inventory">View inventory</Link>
         </section>
       </div>
     </>

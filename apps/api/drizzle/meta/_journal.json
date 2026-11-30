@@ -15,6 +15,13 @@
       "when": 1796016184030,
       "tag": "0001_materials_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796017679711,
+      "tag": "0002_inventory_ledger",
+      "breakpoints": true
     }
   ]
 }

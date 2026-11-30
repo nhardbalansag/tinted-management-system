@@ -17,7 +17,13 @@ Open [the development workspace](http://127.0.0.1:5173) and sign in with the cre
 
 ## Upgrade an existing workspace
 
-Run `npm run db:migrate` from the checkout root after pulling the TM1 changes. Existing owner accounts and business settings carry over. Restart the development servers after the migration, or run `npm run build` and `npm start` for the built app.
+Run `npm run db:migrate` from the checkout root after pulling an update. Existing owner accounts and business settings carry over. Restart the development servers after the migration, or run `npm run build` and `npm start` for the built app.
+
+## Track inventory
+
+Create your materials and suppliers in **Materials**, then open **Inventory** and select **Record stock receipt**. Choose a supplier purchase, opening balance, or count increase. Enter the actual cost for each line and the dimensions per film roll. The catalog supplies starting dimensions and quantities.
+
+Open **Lots & rolls** to record usage, damage, wastage, returns or count decreases. A film-use movement can save one measured remnant. Use **Movements** to review the ledger and reverse a correction. Stock and dashboard alerts use the thresholds saved in Materials.
 
 ## Local configuration
 

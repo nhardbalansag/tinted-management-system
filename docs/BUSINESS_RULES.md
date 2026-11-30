@@ -4,7 +4,13 @@ The initial workspace represents one shop and one owner. PHP is the currency and
 
 Catalog purchase cost is the total for the entered quantity. For a roll of tape or a pack of blades, enter the total length or piece count covered by that cost. Tint film uses one roll, with width and length entered in meters and normalized to millimeters. Visible light transmission accepts two decimal places in percent. Reusable equipment is counted in pieces and identified separately from supplies. A missing low-stock threshold means no threshold is configured.
 
-Unit cost divides the purchase amount by the measured quantity and rounds once per displayed unit. Film area is roll width multiplied by roll length. A ₱9,000 roll measuring 1.52 m by 30 m yields 45.60 m², ₱300.00 per linear meter and ₱197.37 per square meter. These figures are catalog estimates. TM2 will track purchase-specific costs, stock and usage.
+Unit cost divides the purchase amount by the measured quantity and rounds once per displayed unit. Film area is roll width multiplied by roll length. A ₱9,000 roll measuring 1.52 m by 30 m yields 45.60 m², ₱300.00 per linear meter and ₱197.37 per square meter. These figures are catalog estimates. Actual inventory uses the quantities and costs captured at receipt.
+
+Each receipt records the actual invoice or estimated opening cost. A film receipt creates an individually numbered lot for every physical roll. Positive counts are recorded as a new receipt with a reason and cost. A count decrease, supplier return, damage, wastage or consumption reduces the selected lot. Reusing equipment leaves its stock count intact.
+
+Each lot’s carrying value is the original price multiplied by the remaining share of its original quantity. Centavo allocation uses cumulative boundaries to make roll allocations and partial reductions reconcile. A used section of film can yield one reusable rectangular remnant sized within the removed section. Its area determines the share of the removed cost it retains. Remnants are counted and valued separately from the remaining linear roll length. Each remnant is used or removed as a whole piece.
+
+Low stock means on-hand lot quantity is at or below its configured threshold. A reversal appends entries for the latest unreversed movement on the selected stock item. When reversing a cut, restore any previously used or removed remnant from that cut first. Opening stock and purchases establish inventory values. Cash, refunds and job costs are recorded in later phases.
 
 Material purchases increase inventory. Incoming and outgoing cash follow actual payment dates. Completed installations recognize sales and their actual direct costs. A quotation can estimate materials without changing stock. Approved jobs reserve stock and completion records actual use, releases remaining reservations and writes a cost snapshot.
 

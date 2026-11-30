@@ -46,10 +46,20 @@ The production build succeeded. Rollup reported two annotation warnings from Zod
 | TM1.3 Conversion and costing | PASS | Automated and browser checks confirmed that a ₱9,000 roll measuring 1.52 × 30 m gives 45.60 m², ₱300.00 per linear meter and ₱197.37 per m². Browser edits updated the preview and the saved rates. The tests also covered liquid and piece costs. |
 | TM1.4 Verification | PASS | Linters, type checks, 12 tests and the production build passed. npm audit reported zero known vulnerabilities. The browser verified a narrow layout with a scrollable table and no page-wide overflow. The compiled app served a direct Materials route and loaded the film saved in the development browser. |
 
-The material catalog stores default purchase costs, conversions and low-stock thresholds. TM2 covers actual purchases, stock balances, inventory alerts, and roll tracking. The build retained the two Rollup annotation warnings from Zod recorded in TM0.
+The material catalog stores default purchase costs, conversions and low-stock thresholds. The build retained the two Rollup annotation warnings from Zod recorded in TM0.
+
+## TM2 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM2.1 Receipts and migration | PASS | Upgraded an existing TM1 database and replayed migrations while preserving its material data. A two-line inventory receipt created two individually costed rolls and one liquid lot. An invalid second line rolled back the entire receipt. |
+| TM2.2 Rolls, lots and movements | PASS | Tested receipt and movement retries, refusal of conflicting retry keys, competing deductions, supplier returns, damage, count increases, append-only history, and linked reversals. An inventory reference protected the material’s stock unit and prevented deletion. |
+| TM2.3 Remnants and valuation | PASS | Receipt value, remaining lot value, remnant value and movement deltas reconciled to the centavo. A browser test received a ₱9,000 roll, recorded a 6 m cut and a 1 m² remnant, saw ₱7,397.37 in stock value and a low-stock alert at 24 m, then reversed the cut and restored ₱9,000.00. |
+| TM2.4 Verification | PASS | Lint, type checks, all 14 tests and the production build passed. npm audit reported zero known vulnerabilities. Desktop and narrow browser checks verified receipt details, keyboard controls, the scrollable table, the dashboard alert and the reversal. The compiled app served a direct inventory route and read the same persisted ledger. |
+
+Each film-use movement supports one reusable rectangular remnant, valued separately from usable roll length. The build retained two upstream Zod annotation warnings.
 
 ## Subsequent phases
-- [ ] TM2 Inventory management
 - [ ] TM3 Vehicle catalog
 - [ ] TM4 Material calculation engine
 - [ ] TM5 Services and pricing

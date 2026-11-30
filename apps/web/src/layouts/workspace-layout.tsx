@@ -9,11 +9,11 @@ import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
+import { inventoryKey } from '../features/inventory/inventory-api.js';
 import { catalogKey } from '../features/materials/catalog-api.js';
 import { logout, sessionKey, workspaceSettingsKey } from '../lib/api.js';
 
 const operations = [
-  { name: 'Inventory', icon: Boxes },
   { name: 'Vehicles', icon: Car },
   { name: 'Calculator', icon: Calculator },
   { name: 'Services', icon: Wrench },
@@ -64,6 +64,9 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/materials" onClick={onNavigate} title="Materials" aria-label="Materials">
             <Layers3 size={18} aria-hidden="true" /><span className="nav-label">Materials</span>
           </NavLink>
+          <NavLink className="nav-item" to="/inventory" onClick={onNavigate} title="Inventory" aria-label="Inventory">
+            <Boxes size={18} aria-hidden="true" /><span className="nav-label">Inventory</span>
+          </NavLink>
         </PlannedItems>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
@@ -80,7 +83,8 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const title = pathname.startsWith('/materials') ? 'Materials' : (pathname === '/settings' ? 'Settings' : 'Dashboard');
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', settings: 'Settings' };
+  const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({
     mutationFn: logout,
@@ -88,6 +92,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
       await queryClient.cancelQueries();
       queryClient.removeQueries({ queryKey: workspaceSettingsKey });
       queryClient.removeQueries({ queryKey: catalogKey });
+      queryClient.removeQueries({ queryKey: inventoryKey });
       queryClient.setQueryData(sessionKey, null);
     },
   });
