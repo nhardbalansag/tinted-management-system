@@ -77,6 +77,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM7.3 | PDF downloads | The customer copy shows scope, warranty, prices, terms, validity and an acceptance line. The owner copy also shows costs, profit, suppliers, film cut dimensions and stock at issue. Both use the selected issued version. |
 | TM7.4 | Verification | Verify migration replay, authenticated access, unchanged inventory, stable historical exports, desktop and narrow browser workflows, PDF layout, lint, types, tests and build. |
 
+## TM8 · Job orders
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM8.1 | Conversion and scheduling | Upgrade TM7 and create one job per approved quote version. Record the installation date and track scheduled, in-progress, completed, cancelled and reversed states. |
+| TM8.2 | Stock reservations | Reserve compatible rolls, remnants and supply lots against the approved requirements. Report shortages and allow replanning. Prevent other jobs and manual movements from using held stock. |
+| TM8.3 | Actual usage and costing | Record measured roll lengths, whole remnants, supply usage and actual labor. Post usage, release holds and save the final cost in one transaction. Retries preserve one completion. Linked reversals keep the original record. |
+| TM8.4 | Verification | Verify upgrade and replay, competing holds, rollback, costing, desktop and narrow workflows, lint, types, tests and build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

@@ -20,8 +20,9 @@ interface PlanInput {
 }
 
 function removedCost(lot: EstimateLot, quantity: number) {
-  return allocateStockCost(lot.originalCostCentavos, lot.availableBase, lot.originalBase)
-    - allocateStockCost(lot.originalCostCentavos, lot.availableBase - quantity, lot.originalBase);
+  const baseline = lot.physicalBase ?? lot.availableBase;
+  return allocateStockCost(lot.originalCostCentavos, baseline, lot.originalBase)
+    - allocateStockCost(lot.originalCostCentavos, baseline - quantity, lot.originalBase);
 }
 
 function sumCosts(costs: number[]) {
@@ -128,5 +129,32 @@ export function calculateActualUsage(input: ActualEstimateInput, stock: Calculat
     stockCostCentavos: complete ? sumCosts([
       ...film.map(({ costCentavos }) => costCentavos), ...supplies.map(({ stockCostCentavos }) => stockCostCentavos ?? 0),
     ]) : null,
+  };
+}
+
+export function afterEstimatedDraw(stock: CalculatorStock, plan: PlannedCalculation): CalculatorStock {
+  const lengths = new Map<number, number>();
+  const usedRemnants = new Set<number>();
+  for (const { plans } of plan.films) {
+    for (const piece of plans) {
+      if (piece.type === 'roll') lengths.set(piece.id, piece.drawLengthMm);
+      else usedRemnants.add(piece.id);
+    }
+  }
+  const amounts = new Map<number, number>();
+  for (const { lots } of plan.supplies) {
+    for (const { id, quantityBase } of lots) amounts.set(id, (amounts.get(id) ?? 0) + quantityBase);
+  }
+  const remaining = <T extends EstimateLot>(row: T, draw: number): T => ({
+    ...row, availableBase: row.availableBase - draw,
+    ...(row.physicalBase === undefined ? {} : { physicalBase: row.physicalBase - draw }),
+  });
+  return {
+    ...stock,
+    rolls: stock.rolls.map((row) => remaining(row, lengths.get(row.id) ?? 0))
+      .filter(({ availableBase }) => availableBase > 0),
+    remnants: stock.remnants.filter(({ id }) => !usedRemnants.has(id)),
+    supplyLots: stock.supplyLots.map((row) => remaining(row, amounts.get(row.id) ?? 0))
+      .filter(({ availableBase }) => availableBase > 0),
   };
 }

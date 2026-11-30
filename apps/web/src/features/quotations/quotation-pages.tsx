@@ -6,6 +6,7 @@ import { quotationStatuses } from '@tint/shared-types';
 import type { QuotationDecisionKind, QuotationDetail, QuotationVersion } from '@tint/shared-types';
 import { catalogIdSchema } from '@tint/validation';
 import { Field } from '../calculator/calculator-inputs.js';
+import { QuotationJobAction } from '../jobs/job-convert.js';
 import {
   CatalogDialog, CatalogLoadError, CatalogPager, CatalogRows, CatalogSearch, catalogError, useCatalogPage,
 } from '../materials/catalog-controls.js';
@@ -130,6 +131,7 @@ function DecisionDialog({ quote, outcome, close }: { quote: QuotationDetail; out
 function CurrentActions({ quote }: { quote: QuotationDetail }) {
   const [decision, setDecision] = useState<QuotationDecisionKind>();
   const revise = useQuotationAction(quote.id);
+  if (quote.status === 'approved') return <QuotationJobAction quotationId={quote.id} />;
   if (quote.status !== 'issued' && quote.status !== 'declined') return null;
   return (
     <>

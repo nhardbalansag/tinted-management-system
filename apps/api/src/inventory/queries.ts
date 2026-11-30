@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, exists, gt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type {
   InventoryLot, InventoryMovement, InventoryOptions, InventoryReceipt, InventoryReceiptDetail,
@@ -10,6 +10,7 @@ import { offset, search } from '../catalog-query.js';
 import type { DatabaseConnection } from '../database/connection.js';
 import { filmRemnants, inventoryLots, purchaseItems, purchases, stockMovements } from '../database/inventory-schema.js';
 import { materials, suppliers } from '../database/materials-schema.js';
+import { jobMaterialUsage, stockReservations } from '../database/jobs-schema.js';
 
 type Db = DatabaseConnection['db'];
 type Query = z.infer<typeof inventoryQuerySchema>;
@@ -53,6 +54,17 @@ function balances(db: Db): StockBalance[] {
     .innerJoin(purchaseItems, eq(purchaseItems.id, inventoryLots.purchaseItemId))
     .where(eq(filmRemnants.available, true)).groupBy(purchaseItems.materialId).as('remnant_totals');
 
+  const reservationLots = alias(inventoryLots, 'reservation_lots');
+  const reservationRemnant = alias(filmRemnants, 'reservation_remnant');
+  const reserved = db.select({
+    materialId: purchaseItems.materialId,
+    quantity: sql<number>`sum(case when ${stockReservations.lotId} is not null then ${stockReservations.quantityBase} else 0 end)`.as('reserved_quantity'),
+    remnants: sql<number>`count(${stockReservations.remnantId})`.as('reserved_remnants'),
+  }).from(stockReservations).leftJoin(reservationRemnant, eq(reservationRemnant.id, stockReservations.remnantId))
+    .innerJoin(reservationLots, eq(reservationLots.id, sql`coalesce(${stockReservations.lotId}, ${reservationRemnant.lotId})`))
+    .innerJoin(purchaseItems, eq(purchaseItems.id, reservationLots.purchaseItemId))
+    .where(isNull(stockReservations.releasedAt)).groupBy(purchaseItems.materialId).as('reserved_totals');
+
   return db.select({
     id: materials.id,
     code: materials.code,
@@ -61,12 +73,15 @@ function balances(db: Db): StockBalance[] {
     stockUnit: materials.stockUnit,
     threshold: materials.lowStockThresholdBase,
     quantityBase: sql<number>`coalesce(${lots.quantity}, 0)`,
+    reservedBase: sql<number>`coalesce(${reserved.quantity}, 0)`,
+    reservedRemnants: sql<number>`coalesce(${reserved.remnants}, 0)`,
     activeRolls: sql<number>`coalesce(${lots.rolls}, 0)`,
     activeRemnants: sql<number>`coalesce(${remnants.pieces}, 0)`,
     remnantAreaMm2: sql<number>`coalesce(${remnants.area}, 0)`,
     valueCentavos: sql<number>`coalesce(${lots.value}, 0) + coalesce(${remnants.value}, 0)`,
   }).from(materials).leftJoin(lots, eq(lots.materialId, materials.id))
     .leftJoin(remnants, eq(remnants.materialId, materials.id))
+    .leftJoin(reserved, eq(reserved.materialId, materials.id))
     .orderBy(sql`lower(${materials.name})`, asc(materials.id)).all()
     .map((row) => ({ ...row, low: row.threshold !== null && row.quantityBase <= row.threshold }));
 }
@@ -109,6 +124,8 @@ export function listLots(db: Db, query: Query) {
     widthMm: purchaseItems.widthMm,
     originalQuantityBase: inventoryLots.originalQuantityBase,
     quantityBase: inventoryLots.quantityBase,
+    reservedBase: sql<number>`(select coalesce(sum(${stockReservations.quantityBase}), 0) from ${stockReservations}
+      where ${stockReservations.lotId} = ${inventoryLots.id} and ${stockReservations.releasedAt} is null)`,
     originalCostCentavos: inventoryLots.originalCostCentavos,
     valueCentavos: stockValue,
   };
@@ -138,6 +155,8 @@ export function listRemnants(db: Db, query: Query) {
     lengthMm: filmRemnants.lengthMm,
     costCentavos: filmRemnants.costCentavos,
     available: filmRemnants.available,
+    reserved: exists(db.select({ id: stockReservations.id }).from(stockReservations)
+      .where(and(eq(stockReservations.remnantId, filmRemnants.id), isNull(stockReservations.releasedAt)))).mapWith(Boolean),
   }).from(filmRemnants)
     .innerJoin(inventoryLots, eq(inventoryLots.id, filmRemnants.lotId))
     .innerJoin(purchaseItems, eq(purchaseItems.id, inventoryLots.purchaseItemId))
@@ -194,9 +213,11 @@ export function listMovements(db: Db, query: Query) {
     id: stockMovements.id, kind: stockMovements.kind, materialName: materials.name, materialCode: materials.code,
     stockUnit: materials.stockUnit, lotId: stockMovements.lotId, remnantId: stockMovements.remnantId,
     quantityDelta: stockMovements.quantityDelta, valueDeltaCentavos: stockMovements.valueDeltaCentavos,
-    reversalOfId: stockMovements.reversalOfId, reversed: isReversed.mapWith(Boolean),
+    reversalOfId: stockMovements.reversalOfId, reversed: isReversed.mapWith(Boolean), jobId: jobMaterialUsage.jobId,
     createdAt: stockMovements.createdAt, note: stockMovements.note,
-  }).from(stockMovements).innerJoin(inventoryLots, eq(inventoryLots.id, stockMovements.lotId))
+  }).from(stockMovements)
+    .leftJoin(jobMaterialUsage, eq(jobMaterialUsage.movementId, sql`coalesce(${stockMovements.reversalOfId}, ${stockMovements.id})`))
+    .innerJoin(inventoryLots, eq(inventoryLots.id, stockMovements.lotId))
     .innerJoin(purchaseItems, eq(purchaseItems.id, inventoryLots.purchaseItemId))
     .innerJoin(materials, eq(materials.id, purchaseItems.materialId))
     .where(where).orderBy(desc(stockMovements.id)).limit(query.pageSize).offset(offset(query)).all() satisfies InventoryMovement[];

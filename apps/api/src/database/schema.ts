@@ -37,3 +37,5 @@ export * from './services-schema.js';
 export * from './customers-schema.js';
 
 export * from './quotations-schema.js';
+
+export * from './jobs-schema.js';

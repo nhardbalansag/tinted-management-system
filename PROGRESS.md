@@ -114,8 +114,18 @@ The service history accepts manually recorded past installations and inspections
 
 Quotation approval records a decision received outside the app. Job-order creation follows in TM8. The build retained two upstream Zod annotation warnings.
 
+## TM8 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM8.1 Conversion and scheduling | PASS | Upgraded and replayed TM7 while preserving its quotation. API tests rejected unapproved conversion and returned the same job for concurrent requests. The browser converted an approved version, scheduled the installation and started work. |
+| TM8.2 Stock reservations | PASS | Competing jobs could only reserve the remaining roll length and supply quantity. The API and SQLite guards rejected changes to held rolls and remnants. Restock and replan cleared shortages, cancellation released holds, and the browser showed the reservation linked from Inventory. |
+| TM8.3 Actual usage and costing | PASS | A failed offcut entry rolled back the entire transaction. Concurrent retries produced one immutable completion. The browser recorded 3 m of film, 0.4 L of supply, a 500 × 1000 mm offcut and 90 minutes of labor. The cost was ₱902.34 and the unused holds were released. A linked reversal restored stock and retained the original cost. |
+| TM8.4 Verification | PASS | Lint, type checks, all 34 tests and the production build passed. Drizzle regeneration reported no schema changes and npm audit found zero known vulnerabilities. The compiled app served the job route. Desktop and 390 px browser checks covered the job and inventory views, persistence and the completion form. |
+
+Completion uses actual material and labor costs with the approved equipment, overhead and additional allocations. Payment handling follows in TM9. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM8 Job orders
 - [ ] TM9 Payments and expenses
 - [ ] TM10 Financial reporting
 - [ ] TM11 Financial forecasting

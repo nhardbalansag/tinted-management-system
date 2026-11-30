@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   ActualCalculation, CalculatorOptions, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
-  InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
+  InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventoryReservation, InventorySummary, JobCompletionInput, JobDetail,
   Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
   ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
   SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
@@ -20,8 +20,9 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  customers, customerServiceHistory, customerVehicles, inventoryLots, materialCategories, materials, pricingDefaults, purchases,
-  laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements, suppliers,
+  customers, customerServiceHistory, customerVehicles, filmRemnants, inventoryLots, materialCategories, materials, pricingDefaults, purchases,
+  jobCompletions, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
+  stockReservations, suppliers,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
@@ -95,7 +96,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 7 });
+    expect(migrations).toEqual({ count: 8 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -1082,5 +1083,223 @@ describe('quotation snapshots and approvals', () => {
     connection.sqlite.close();
     connection = openDatabase(databasePath);
     expect(connection.db.select().from(quotationVersions).all()).toHaveLength(2);
+  }, 20000);
+});
+
+describe('job orders and stock reservations', () => {
+  it('upgrades TM7, preserves quotation records and installs reservation guards', () => {
+    const baseline = join(directory.path, 'tm7-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 7) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const previous = openDatabase(join(directory.path, 'tm8-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      const customer = previous.db.insert(customers).values({ name: 'Existing customer', phone: '', email: '', address: '', notes: '' })
+        .returning({ id: customers.id }).get();
+      previous.db.insert(quotations).values({
+        customerId: customer.id, shopName: 'Existing quotation', shopContact: '', terms: '', warranty: '', updatedAt: Date.now(),
+      }).run();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.db.select().from(quotations).get()).toMatchObject({ status: 'draft', shopName: 'Existing quotation' });
+      expect(previous.db.select().from(jobOrders).all()).toEqual([]);
+      expect(previous.db.select().from(stockReservations).all()).toEqual([]);
+      const guards = previous.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'reserved_%_balance_guard'").all();
+      expect(guards).toHaveLength(2);
+    } finally {
+      previous.sqlite.close();
+    }
+  });
+
+  it('converts once, protects competing holds, completes once and posts an atomic reversal', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/job-orders')).status).toBe(401);
+    expect((await api('/inventory/reservations')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api(path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const post = (path: string, input: object) => call(path, 'POST', input);
+    const create = async (path: string, input: object) => {
+      const response = await post(path, input);
+      const body = await response.json() as { id: number };
+      expect(response.status, JSON.stringify(body)).toBe(201);
+      return body.id;
+    };
+    const { db, sqlite } = connection;
+    const film = db.insert(materials).values({
+      code: 'JOB-CERAMIC', name: 'Job ceramic film', categoryId: 1, brand: '', kind: 'film', stockUnit: 'mm', purchaseUnit: 'roll',
+      purchaseQuantityBase: 10000, purchaseCostCentavos: 100000, filmType: 'ceramic', rollWidthMm: 1000, vltBasisPoints: 2000,
+    }).returning({ id: materials.id }).get();
+    const solution = db.insert(materials).values({
+      code: 'JOB-SOLUTION', name: 'Job application solution', categoryId: 2, brand: '', kind: 'supply', stockUnit: 'ml', purchaseUnit: 'l',
+      purchaseQuantityBase: 1000, purchaseCostCentavos: 10000,
+    }).returning({ id: materials.id }).get();
+    recordReceipt(db, {
+      requestId: randomUUID(), source: 'opening', supplierId: null, reference: '', note: 'Synthetic job stock', receivedOn: '2024-01-01',
+      lines: [
+        { materialId: film.id, widthMm: 1000, quantityBase: 6000, rollCount: 1, costCentavos: 60000 },
+        { materialId: solution.id, widthMm: null, quantityBase: 800, rollCount: 1, costCentavos: 8000 },
+      ],
+    });
+    const lotIds = db.select({ id: inventoryLots.id }).from(inventoryLots).all();
+    const rollId = lotIds[0]!.id, lotId = lotIds[1]!.id;
+    const movementsBefore = db.select().from(stockMovements).all();
+    const make = db.insert(vehicleMakes).values({ name: 'Job Motors' }).returning({ id: vehicleMakes.id }).get();
+    const model = db.insert(vehicleModels).values({ name: 'Installer', makeId: make.id }).returning({ id: vehicleModels.id }).get();
+    const { id: templateId } = saveVariant(db, {
+      modelId: model.id, name: '', generation: '', body: 'sedan', yearFrom: 2026, yearTo: 2026, imageUrl: '', notes: '',
+      windows: [{ id: null, name: 'Side panes', position: 'frontSide', widthMm: 1000, heightMm: 1000,
+        quantity: 4, allowanceMm: 0, optional: false, filmId: film.id, vltBasisPoints: 2000 }],
+    });
+    const customer = db.insert(customers).values({ name: 'Job order fixture', phone: '', email: '', address: '', notes: '' })
+      .returning({ id: customers.id }).get();
+    const rate = db.insert(laborRates).values({ name: 'Job installer', hourlyCentavos: 30000 }).returning({ id: laborRates.id }).get();
+    const { id: packageId } = saveServicePackage(db, {
+      name: 'Fixture ceramic tint', description: '', coverage: 'all', positions: [], includeOptional: false, filmId: null,
+      wasteBasisPoints: 0, allowRotation: false, consumables: [{ materialId: solution.id, quantityBase: 500 }],
+      laborRateId: rate.id, laborMinutes: 60, equipmentCentavos: 5000, additionalCentavos: 1234,
+      overhead: { type: 'fixed', value: 10000 }, rule: { method: 'manual', value: 150000 }, vehicleRates: [],
+    });
+    const input: QuotationInput = {
+      customerId: customer.id, customerVehicleId: null, templateId, shopName: 'Tint Fixture', shopContact: '',
+      validUntil: '2099-12-31', terms: 'Synthetic terms.', warranty: 'Synthetic warranty.',
+      lines: [{ packageId, discount: { type: 'percent', value: 0 } }],
+    };
+    const approval = async (quotationId: number) => {
+      const preview = await post('/quotations/preview', input);
+      expect(preview.status).toBe(200);
+      const { token } = await preview.json() as QuotationEstimate;
+      const quote = '/quotations/' + quotationId;
+      expect((await post(quote + '/issue', { revision: 1, token })).status).toBe(201);
+      expect((await post(quote + '/decision/approved', { revision: 2, version: 1, reference: 'Signed synthetic copy' })).status).toBe(204);
+    };
+    const firstQuote = await create('/quotations', input);
+    const secondQuote = await create('/quotations', input);
+    const convert = (quotationId: number) => post('/job-orders/from-quotation', { quotationId });
+    expect((await convert(firstQuote)).status).toBe(409);
+    await approval(firstQuote);
+    await approval(secondQuote);
+
+    const conversions = await Promise.all([convert(firstQuote), convert(firstQuote)]);
+    expect(conversions.map(({ status }) => status).sort()).toEqual([200, 201]);
+    const result = await Promise.all(conversions.map((response) => response.json())) as { id: number }[];
+    const firstId = result[0]!.id;
+    expect(result[1]?.id).toBe(firstId);
+    expect(await (await call('/job-orders/for-quotation/' + firstQuote)).json()).toEqual({ id: firstId });
+
+    const second = await convert(secondQuote);
+    expect(second.status).toBe(201);
+    const { id: secondId } = await second.json() as { id: number };
+    const jobPath = (id: number) => '/job-orders/' + id;
+    const read = async (id = firstId) => await (await call(jobPath(id))).json() as JobDetail;
+    const firstPath = jobPath(firstId), secondPath = jobPath(secondId);
+    const first = await read();
+    expect(first).toMatchObject({
+      status: 'scheduled', quotationVersion: 1, salesCentavos: 150000, shortages: [],
+      estimated: { materialCentavos: 45000, laborCentavos: 30000, totalCentavos: 91234 },
+    });
+    expect(first.reservations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'roll', stockId: rollId, quantityBase: 4000 }),
+      expect.objectContaining({ kind: 'supply', stockId: lotId, quantityBase: 500 }),
+    ]));
+    expect((await read(secondId)).shortages).toHaveLength(2);
+    expect(db.select().from(jobOrders).all()).toHaveLength(2);
+    expect(db.select().from(stockMovements).all()).toEqual(movementsBefore);
+    const lots = await call('/inventory/lots').then((response) => response.json()) as CatalogPage<InventoryLot>;
+    expect(lots.items.find(({ id }) => id === rollId)).toMatchObject({ quantityBase: 6000, reservedBase: 6000 });
+    expect(await call('/inventory/stock?q=JOB-CERAMIC').then((response) => response.json())).toMatchObject({
+      total: 1, items: [{ reservedBase: 6000, quantityBase: 6000, valueCentavos: 60000 }],
+    });
+    const holds = await call('/inventory/reservations?filter=active&q=' + first.number).then((response) => response.json()) as CatalogPage<InventoryReservation>;
+    expect(holds.total).toBe(2);
+    expect(holds.items[0]).toMatchObject({ jobId: firstId, jobNumber: first.number });
+    expect((await call('/calculator/options').then((response) => response.json()) as CalculatorOptions).rolls).toHaveLength(0);
+    expect(() => sqlite.prepare('UPDATE inventory_lots SET quantity_base = 0 WHERE id = ?').run(rollId)).toThrow(/reserved/i);
+    const manual = (stockId: number, quantityBase: number) => ({
+      requestId: randomUUID(), lotId: stockId, remnantId: null, reason: 'used', quantityBase, remnant: null, note: 'Manual use fixture',
+    });
+    expect((await post('/inventory/movements', manual(rollId, 1))).status).toBe(409);
+
+    const completion: JobCompletionInput = {
+      requestId: randomUUID(), revision: 3, note: 'Synthetic completed installation',
+      labor: [{ serviceId: packageId, minutes: 90 }],
+      usage: [{ kind: 'supply', id: lotId, quantityBase: 400 },
+        { kind: 'roll', id: rollId, quantityBase: 3000, offcut: { widthMm: 500, lengthMm: 1000 } }],
+    };
+    expect((await post(firstPath + '/complete', { ...completion, revision: 1 })).status).toBe(409);
+    expect((await post(firstPath + '/schedule', { revision: 1, scheduledOn: '2026-12-03' })).status).toBe(204);
+    expect((await post(firstPath + '/start', { revision: 2 })).status).toBe(204);
+    const broken = { ...completion, usage: [completion.usage[0], { kind: 'roll', id: rollId, quantityBase: 3000, offcut: { widthMm: 1100, lengthMm: 1000 } }] };
+    expect((await post(firstPath + '/complete', broken)).status).toBe(400);
+    expect((await read()).status).toBe('inProgress');
+    expect(db.select().from(stockMovements).all()).toEqual(movementsBefore);
+    expect((await read()).reservations.every((row) => row.releasedAt === null)).toBe(true);
+    expect((await post(firstPath + '/complete', { ...completion, usage: [{ kind: 'roll', id: rollId, quantityBase: 4001, offcut: null }] })).status).toBe(409);
+
+    sqlite.prepare('UPDATE labor_rates SET hourly_centavos = 99900 WHERE id = ?').run(rate.id);
+    const completions = await Promise.all([post(firstPath + '/complete', completion), post(firstPath + '/complete', completion)]);
+    expect(completions.map(({ status }) => status).sort()).toEqual([200, 201]);
+    expect((await post(firstPath + '/complete', { ...completion, note: 'Conflicting retry' })).status).toBe(409);
+    const completed = await read();
+    expect(completed).toMatchObject({
+      status: 'completed', revision: 4, scheduledOn: '2026-12-03',
+      completion: { salesCentavos: 150000, costs: { materialCentavos: 29000, laborCentavos: 45000, totalCentavos: 90234 } },
+    });
+    expect(completed.reservations.find((row) => row.kind === 'roll')).toMatchObject({ usedBase: 3000, releaseReason: 'completed' });
+    const rollUse = completed.completion?.usage.find((row) => row.kind === 'roll');
+    expect(rollUse).toMatchObject({ costCentavos: 25000, offcut: { costCentavos: 5000 } });
+    expect(db.select().from(inventoryLots).all().map(({ quantityBase }) => quantityBase)).toEqual([3000, 400]);
+    expect(db.select().from(jobCompletions).all()).toHaveLength(1);
+    expect((await post('/inventory/reversals', { requestId: randomUUID(), movementId: rollUse?.movementId, note: 'Use job reversal' })).status).toBe(409);
+    expect(() => sqlite.prepare('DELETE FROM job_completions WHERE job_id = ?').run(firstId)).toThrow(/immutable/i);
+    const remnant = db.select().from(filmRemnants).get()!;
+    db.insert(stockReservations).values({
+      jobId: secondId, remnantId: remnant.id, materialName: 'Job ceramic film', stockUnit: 'piece', quantityBase: 1, reservedAt: Date.now(),
+    }).run();
+    expect(() => db.update(filmRemnants).set({ available: false }).run()).toThrow(/reserved/i);
+    expect(await call('/inventory/remnants').then((response) => response.json())).toMatchObject({ items: [{ available: true, reserved: true }] });
+    expect((await post('/inventory/movements', {
+      requestId: randomUUID(), lotId: null, remnantId: remnant.id, reason: 'used', quantityBase: null, remnant: null, note: 'Reserved remnant',
+    })).status).toBe(409);
+
+    recordReceipt(db, {
+      requestId: randomUUID(), source: 'opening', supplierId: null, reference: '', note: 'Restock fixture', receivedOn: '2024-01-02',
+      lines: [
+        { materialId: film.id, widthMm: 1000, quantityBase: 2000, rollCount: 1, costCentavos: 20000 },
+        { materialId: solution.id, widthMm: null, quantityBase: 100, rollCount: 1, costCentavos: 1000 },
+      ],
+    });
+    expect((await post(secondPath + '/replan', { revision: 1 })).status).toBe(204);
+    expect((await read(secondId)).shortages).toEqual([]);
+    expect((await post(secondPath + '/cancel', { revision: 2, reason: 'Synthetic cancellation' })).status).toBe(204);
+    expect((await read(secondId)).reservations.every((row) => row.releasedAt !== null && row.usedBase === 0)).toBe(true);
+
+    const laterMovement = await create('/inventory/movements', manual(lotId, 10));
+    const beforeReversal = db.select().from(stockMovements).all();
+    const reverse = { revision: 4, requestId: randomUUID(), reason: 'Synthetic correction' };
+    expect((await post(firstPath + '/reverse', reverse)).status).toBe(409);
+    expect(db.select().from(stockMovements).all()).toEqual(beforeReversal);
+    expect((await post('/inventory/reversals', { movementId: laterMovement, requestId: randomUUID(), note: 'Undo later movement' })).status).toBe(201);
+    expect((await post(firstPath + '/reverse', reverse)).status).toBe(201);
+    expect((await post(firstPath + '/reverse', reverse)).status).toBe(200);
+    expect(await read()).toMatchObject({
+      status: 'reversed', completion: { costs: { totalCentavos: 90234 } }, reversal: { reason: 'Synthetic correction' },
+    });
+    expect(db.select().from(inventoryLots).all().map(({ quantityBase }) => quantityBase)).toEqual([6000, 800, 2000, 100]);
+    const ledger = await call('/inventory/movements?q=Job').then((response) => response.json()) as CatalogPage<InventoryMovement>;
+    expect(ledger.items).toContainEqual(expect.objectContaining({ jobId: firstId, kind: 'reversal' }));
+    expect((await call('/job-orders?status=reversed&q=' + first.number).then((response) => response.json()))).toMatchObject({ total: 1 });
+    await stopApi();
+    connection.sqlite.close();
+    connection = openDatabase(databasePath);
+    expect(connection.db.select().from(jobReversals).all()).toHaveLength(1);
   }, 20000);
 });

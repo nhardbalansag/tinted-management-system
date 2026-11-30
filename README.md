@@ -55,6 +55,14 @@ Save the draft, review the latest estimate, and choose **Issue quotation** once 
 
 Use **Revise quotation** when the offer changes or expires. To record an approval received outside the app, choose **Record approval** on the current issued version and add a reference if available. Approval locks that version for later job-order conversion.
 
+## Run a job order
+
+Open an approved quotation and choose **Create job order**. The job holds available rolls, remnants and supply lots for the approved scope. Review any shortages and choose **Replan reservations** after receiving stock. Use **Inventory → Reservations** to review held and released quantities across jobs.
+
+Set the installation date and choose **Start installation**. To finish, choose **Complete job order** and enter measured stock quantities and labor minutes. Remove unused stock lines and enter offcut dimensions if you saved a reusable piece. Completion posts stock movements, releases holds and records the sale and cost. Equipment, overhead and additional costs use the approved quotation allocations.
+
+Use **Cancel job order** to release an open job’s reservations. Use **Reverse completion** for a finalized correction when the original stock movements are eligible for reversal. The job retains its original costs and linked movement history. Payment handling follows in TM9.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

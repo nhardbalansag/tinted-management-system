@@ -79,9 +79,20 @@ TM6 starts with an empty directory. History entries are recorded explicitly as p
 
 Issue checks the saved draft revision and latest preview in the same transaction as the version insert. Revision preserves the original customer and previously issued versions. Approval references the exact issued version that TM8 will use for job conversion.
 
-## Future data domains
+## TM8 tables
 
-- TM8 adds jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| job_orders | Installation lifecycle, approved quote reference, scheduling and shortages | One job per quotation. A composite foreign key and an approval check protect the issued version. |
+| stock_reservations | Held stock and release history, with the quantity used from each hold | Lot holds cannot exceed physical stock. A remnant can have one active hold. An existing hold can only be released. |
+| job_completions | Final sales and cost amounts by job | One immutable completion per job. |
+| job_material_usage | Frozen physical usage and net cost by inventory movement | Unique stock movement reference and an immutable usage row. |
+| job_labor | Recorded minutes and approved hourly rate by quoted service | One immutable labor row per job and service. |
+| job_reversals | Timestamp and reason for a finalized correction | One immutable reversal referencing the original completion. |
+
+Conversion, replanning and completion use immediate SQLite transactions. Stock triggers protect reservations from inventory changes, including manual movement reversals. Job completion and reversal use the inventory operation key for safe retries. Reporting can use the completion timestamp and sale amount with the linked reversal record.
+
+## Future data domains
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

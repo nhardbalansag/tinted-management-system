@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Dashboard } from './features/dashboard.js';
 import { InventoryLayout } from './features/inventory/inventory-layout.js';
-import { LotsView, MovementsView, ReceiptsView, RemnantsView, StockView } from './features/inventory/inventory-views.js';
+import { LotsView, MovementsView, ReceiptsView, RemnantsView, ReservationsView, StockView } from './features/inventory/inventory-views.js';
 import { CatalogLayout } from './features/materials/catalog-layout.js';
 import { CategoryDirectory, SupplierDirectory } from './features/materials/directories.js';
 import { MaterialList } from './features/materials/material-list.js';
@@ -14,6 +14,8 @@ import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
+const JobOrdersPage = lazy(() => import('./features/jobs/job-pages.js').then((module) => ({ default: module.JobOrdersPage })));
+const JobOrderPage = lazy(() => import('./features/jobs/job-pages.js').then((module) => ({ default: module.JobOrderPage })));
 const QuotationsPage = lazy(() => import('./features/quotations/quotation-pages.js').then((module) => ({ default: module.QuotationsPage })));
 const QuotationPage = lazy(() => import('./features/quotations/quotation-pages.js').then((module) => ({ default: module.QuotationPage })));
 const CustomersPage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomersPage })));
@@ -65,6 +67,7 @@ export function App() {
           <Route path="remnants" element={<RemnantsView />} />
           <Route path="receipts" element={<ReceiptsView />} />
           <Route path="movements" element={<MovementsView />} />
+          <Route path="reservations" element={<ReservationsView />} />
         </Route>
         <Route path="vehicles" element={<VehicleLayout />}>
           <Route index element={<VehicleTemplates />} />
@@ -97,6 +100,12 @@ export function App() {
             <Suspense fallback={<p className="catalog-empty" role="status">Loading quotation…</p>}><QuotationPage /></Suspense>
           )} />
         ))}
+        <Route path="job-orders" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading job orders…</p>}><JobOrdersPage /></Suspense>
+        )} />
+        <Route path="job-orders/:id" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading job order…</p>}><JobOrderPage /></Suspense>
+        )} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

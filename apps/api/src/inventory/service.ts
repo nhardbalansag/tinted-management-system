@@ -9,6 +9,8 @@ import {
   filmRemnants, inventoryLots, inventoryOperations, purchaseItems, purchases, stockMovements,
 } from '../database/inventory-schema.js';
 import { materials, suppliers } from '../database/materials-schema.js';
+import { jobMaterialUsage } from '../database/jobs-schema.js';
+import { isRemnantReserved, reservedLotQuantity } from './reservations.js';
 
 type Db = DatabaseConnection['db'];
 type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -20,7 +22,7 @@ export class InventoryError extends Error {
   }
 }
 
-function recordOperation<T extends {requestId: string}>(
+export function recordOperation<T extends {requestId: string}>(
   db: Db, name: string, input: T, write: (tx: Transaction) => number,
 ) {
   const digest = createHash('sha256').update(JSON.stringify([name, input])).digest('hex');
@@ -96,106 +98,122 @@ function getLot(tx: Transaction, id: number) {
   return result;
 }
 
-export function recordOutgoing(db: Db, input: StockMovementInput) {
-  return recordOperation(db, 'movement', input, (tx) => {
-    const { reason, note } = input;
-    if (input.remnantId !== null) {
-      const remnant = tx.select().from(filmRemnants).where(eq(filmRemnants.id, input.remnantId)).get();
-      if (!remnant) throw new InventoryError(404, 'The remnant was not found.');
-      if (!remnant.available) throw new InventoryError(409, 'This remnant is already out of stock.');
-      tx.update(filmRemnants).set({ available: false }).where(eq(filmRemnants.id, remnant.id)).run();
-      return recordMovement(tx, {
-        kind: reason, lotId: remnant.lotId, remnantId: remnant.id,
-        quantityDelta: 0, valueDeltaCentavos: -remnant.costCentavos, note,
-      });
-    }
-
-    const quantity = input.quantityBase;
-    if (input.lotId === null || quantity === null) throw new InventoryError(400, 'Choose a lot and quantity.');
-    const { lot, widthMm, source, kind } = getLot(tx, input.lotId);
-    if (kind === 'equipment' && reason === 'used') {
-      throw new InventoryError(400, 'Use of reusable equipment does not remove it from stock.');
-    }
-    if (quantity > lot.quantityBase) throw new InventoryError(409, 'The quantity exceeds the stock remaining in this lot.');
-    if (reason === 'returned' && source !== 'purchase') {
-      throw new InventoryError(400, 'Supplier returns apply to purchased stock.');
-    }
-    const remaining = lot.quantityBase - quantity;
-    const removedCost = allocateStockCost(lot.originalCostCentavos, lot.quantityBase, lot.originalQuantityBase)
-      - allocateStockCost(lot.originalCostCentavos, remaining, lot.originalQuantityBase);
-
-    tx.update(inventoryLots).set({ quantityBase: remaining }).where(eq(inventoryLots.id, lot.id)).run();
-    const movement = recordMovement(tx, {
-      kind: reason, lotId: lot.id, quantityDelta: -quantity, valueDeltaCentavos: -removedCost, note,
+export function applyOutgoing(tx: Transaction, input: Omit<StockMovementInput, 'requestId'>) {
+  const { reason, note } = input;
+  if (input.remnantId !== null) {
+    const remnant = tx.select().from(filmRemnants).where(eq(filmRemnants.id, input.remnantId)).get();
+    if (!remnant) throw new InventoryError(404, 'The remnant was not found.');
+    if (!remnant.available) throw new InventoryError(409, 'This remnant is already out of stock.');
+    if (isRemnantReserved(tx, remnant.id)) throw new InventoryError(409, 'This remnant is reserved for a job order.');
+    tx.update(filmRemnants).set({ available: false }).where(eq(filmRemnants.id, remnant.id)).run();
+    return recordMovement(tx, {
+      kind: reason, lotId: remnant.lotId, remnantId: remnant.id,
+      quantityDelta: 0, valueDeltaCentavos: -remnant.costCentavos, note,
     });
+  }
 
-    if (input.remnant) {
-      const { widthMm: remnantWidth, lengthMm } = input.remnant;
-      if (widthMm === null || remnantWidth > widthMm || lengthMm > quantity) {
-        throw new InventoryError(400, 'The remnant must fit within the removed section of the roll.');
+  const quantity = input.quantityBase;
+  if (input.lotId === null || quantity === null) throw new InventoryError(400, 'Choose a lot and quantity.');
+  const { lot, widthMm, source, kind } = getLot(tx, input.lotId);
+  if (kind === 'equipment' && reason === 'used') {
+    throw new InventoryError(400, 'Use of reusable equipment does not remove it from stock.');
+  }
+  if (quantity > lot.quantityBase) throw new InventoryError(409, 'The quantity exceeds the stock remaining in this lot.');
+  if (reason === 'returned' && source !== 'purchase') {
+    throw new InventoryError(400, 'Supplier returns apply to purchased stock.');
+  }
+  const remaining = lot.quantityBase - quantity;
+  if (remaining < reservedLotQuantity(tx, lot.id)) {
+    throw new InventoryError(409, 'This change would use stock reserved for a job order.');
+  }
+  const removedCost = allocateStockCost(lot.originalCostCentavos, lot.quantityBase, lot.originalQuantityBase)
+    - allocateStockCost(lot.originalCostCentavos, remaining, lot.originalQuantityBase);
+
+  tx.update(inventoryLots).set({ quantityBase: remaining }).where(eq(inventoryLots.id, lot.id)).run();
+  const movement = recordMovement(tx, {
+    kind: reason, lotId: lot.id, quantityDelta: -quantity, valueDeltaCentavos: -removedCost, note,
+  });
+
+  if (input.remnant) {
+    const { widthMm: remnantWidth, lengthMm } = input.remnant;
+    if (widthMm === null || remnantWidth > widthMm || lengthMm > quantity) {
+      throw new InventoryError(400, 'The remnant must fit within the removed section of the roll.');
+    }
+
+    const cost = allocateStockCost(removedCost, remnantWidth * lengthMm, widthMm * quantity);
+    const remnant = tx.insert(filmRemnants).values({
+      lotId: lot.id, sourceMovementId: movement, widthMm: remnantWidth, lengthMm, costCentavos: cost, available: true,
+    }).returning({ id: filmRemnants.id }).get();
+    recordMovement(tx, {
+      kind: 'remnantAdded', lotId: lot.id, remnantId: remnant.id,
+      quantityDelta: 0, valueDeltaCentavos: cost, note,
+    });
+  }
+
+  return movement;
+}
+
+export function recordOutgoing(db: Db, input: StockMovementInput) {
+  return recordOperation(db, 'movement', input, (tx) => applyOutgoing(tx, input));
+}
+
+export function applyStockReversal(tx: Transaction, input: Omit<InventoryReverseInput, 'requestId'>, jobReversal = false) {
+  const original = tx.select().from(stockMovements).where(eq(stockMovements.id, input.movementId)).get();
+  if (!original) throw new InventoryError(404, 'The stock movement was not found.');
+  if (!jobReversal && tx.select({ id: jobMaterialUsage.movementId }).from(jobMaterialUsage)
+    .where(eq(jobMaterialUsage.movementId, original.id)).get()) {
+    throw new InventoryError(409, 'Reverse this completion from its job order.');
+  }
+  if (original.kind === 'reversal' || original.kind === 'remnantAdded') {
+    throw new InventoryError(400, 'Reverse the originating lot movement for a saved remnant.');
+  }
+
+  const reversal = alias(stockMovements, 'reversal');
+  const latest = tx.select({ id: stockMovements.id }).from(stockMovements).where(and(
+    eq(stockMovements.lotId, original.lotId),
+    original.remnantId === null ? isNull(stockMovements.remnantId) : eq(stockMovements.remnantId, original.remnantId),
+    ne(stockMovements.kind, 'reversal'),
+    notExists(tx.select({ id: reversal.id }).from(reversal).where(eq(reversal.reversalOfId, stockMovements.id))),
+  )).orderBy(desc(stockMovements.id)).limit(1).get();
+
+  if (latest?.id !== original.id) throw new InventoryError(409, 'Reverse the latest unreversed movement for this stock item first.');
+
+  if (original.remnantId !== null) {
+    tx.update(filmRemnants).set({ available: true }).where(eq(filmRemnants.id, original.remnantId)).run();
+  } else {
+    const { lot } = getLot(tx, original.lotId);
+    const restoreTo = lot.quantityBase - original.quantityDelta;
+    if (restoreTo < 0 || restoreTo > lot.originalQuantityBase) {
+      throw new InventoryError(409, 'This reversal would put the lot balance outside its original quantity.');
+    }
+    if (restoreTo < reservedLotQuantity(tx, lot.id)) {
+      throw new InventoryError(409, 'This reversal would remove stock reserved for a job order.');
+    }
+    const remnant = tx.select().from(filmRemnants).where(eq(filmRemnants.sourceMovementId, original.id)).get();
+    if (remnant) {
+      if (!remnant.available) {
+        throw new InventoryError(409, 'Restore the saved remnant before reversing the original cut.');
       }
-
-      const cost = allocateStockCost(removedCost, remnantWidth * lengthMm, widthMm * quantity);
-      const remnant = tx.insert(filmRemnants).values({
-        lotId: lot.id, sourceMovementId: movement, widthMm: remnantWidth, lengthMm, costCentavos: cost, available: true,
-      }).returning({ id: filmRemnants.id }).get();
+      if (isRemnantReserved(tx, remnant.id)) throw new InventoryError(409, 'The saved remnant is reserved for a job order.');
+      const saved = tx.select({ id: stockMovements.id }).from(stockMovements)
+        .where(and(eq(stockMovements.remnantId, remnant.id), eq(stockMovements.kind, 'remnantAdded'))).get();
+      if (!saved) throw new Error('Missing remnant movement.');
+      tx.update(filmRemnants).set({ available: false }).where(eq(filmRemnants.id, remnant.id)).run();
       recordMovement(tx, {
-        kind: 'remnantAdded', lotId: lot.id, remnantId: remnant.id,
-        quantityDelta: 0, valueDeltaCentavos: cost, note,
+        kind: 'reversal', lotId: lot.id, remnantId: remnant.id, reversalOfId: saved.id,
+        quantityDelta: 0, valueDeltaCentavos: -remnant.costCentavos, note: input.note,
       });
     }
 
-    return movement;
+    tx.update(inventoryLots).set({ quantityBase: restoreTo }).where(eq(inventoryLots.id, lot.id)).run();
+  }
+
+  return recordMovement(tx, {
+    kind: 'reversal', lotId: original.lotId, remnantId: original.remnantId, reversalOfId: original.id,
+    quantityDelta: -original.quantityDelta, valueDeltaCentavos: -original.valueDeltaCentavos, note: input.note,
   });
 }
 
 export function reverseMovement(db: Db, input: InventoryReverseInput) {
-  return recordOperation(db, 'reverse', input, (tx) => {
-    const original = tx.select().from(stockMovements).where(eq(stockMovements.id, input.movementId)).get();
-    if (!original) throw new InventoryError(404, 'The stock movement was not found.');
-    if (original.kind === 'reversal' || original.kind === 'remnantAdded') {
-      throw new InventoryError(400, 'Reverse the originating lot movement for a saved remnant.');
-    }
-
-    const reversal = alias(stockMovements, 'reversal');
-    const latest = tx.select({ id: stockMovements.id }).from(stockMovements).where(and(
-      eq(stockMovements.lotId, original.lotId),
-      original.remnantId === null ? isNull(stockMovements.remnantId) : eq(stockMovements.remnantId, original.remnantId),
-      ne(stockMovements.kind, 'reversal'),
-      notExists(tx.select({ id: reversal.id }).from(reversal).where(eq(reversal.reversalOfId, stockMovements.id))),
-    )).orderBy(desc(stockMovements.id)).limit(1).get();
-
-    if (latest?.id !== original.id) throw new InventoryError(409, 'Reverse the latest unreversed movement for this stock item first.');
-
-    if (original.remnantId !== null) {
-      tx.update(filmRemnants).set({ available: true }).where(eq(filmRemnants.id, original.remnantId)).run();
-    } else {
-      const { lot } = getLot(tx, original.lotId);
-      const restoreTo = lot.quantityBase - original.quantityDelta;
-      if (restoreTo < 0 || restoreTo > lot.originalQuantityBase) {
-        throw new InventoryError(409, 'This reversal would put the lot balance outside its original quantity.');
-      }
-      const remnant = tx.select().from(filmRemnants).where(eq(filmRemnants.sourceMovementId, original.id)).get();
-      if (remnant) {
-        if (!remnant.available) {
-          throw new InventoryError(409, 'Restore the saved remnant before reversing the original cut.');
-        }
-        const saved = tx.select({ id: stockMovements.id }).from(stockMovements)
-          .where(and(eq(stockMovements.remnantId, remnant.id), eq(stockMovements.kind, 'remnantAdded'))).get();
-        if (!saved) throw new Error('Missing remnant movement.');
-        tx.update(filmRemnants).set({ available: false }).where(eq(filmRemnants.id, remnant.id)).run();
-        recordMovement(tx, {
-          kind: 'reversal', lotId: lot.id, remnantId: remnant.id, reversalOfId: saved.id,
-          quantityDelta: 0, valueDeltaCentavos: -remnant.costCentavos, note: input.note,
-        });
-      }
-
-      tx.update(inventoryLots).set({ quantityBase: restoreTo }).where(eq(inventoryLots.id, lot.id)).run();
-    }
-
-    return recordMovement(tx, {
-      kind: 'reversal', lotId: original.lotId, remnantId: original.remnantId, reversalOfId: original.id,
-      quantityDelta: -original.quantityDelta, valueDeltaCentavos: -original.valueDeltaCentavos, note: input.note,
-    });
-  });
+  return recordOperation(db, 'reverse', input, (tx) => applyStockReversal(tx, input));
 }

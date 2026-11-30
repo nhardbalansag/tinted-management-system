@@ -22,6 +22,7 @@ interface Sheet {
   lengthMm: number;
   costCentavos: number;
   originalLengthMm: number;
+  costBasisLengthMm: number;
   layoutLengthMm: number;
   shelves: Shelf[];
 }
@@ -97,8 +98,8 @@ function describe(sheet: Sheet, waste: number, minEdge: number): FilmStockPlan {
   const isRoll = sheet.type === 'roll';
   const drawLengthMm = isRoll ? withWaste(sheet.layoutLengthMm, waste) : sheet.lengthMm;
   const costCentavos = isRoll
-    ? allocateStockCost(sheet.costCentavos, sheet.lengthMm, sheet.originalLengthMm)
-      - allocateStockCost(sheet.costCentavos, sheet.lengthMm - drawLengthMm, sheet.originalLengthMm)
+    ? allocateStockCost(sheet.costCentavos, sheet.costBasisLengthMm, sheet.originalLengthMm)
+      - allocateStockCost(sheet.costCentavos, sheet.costBasisLengthMm - drawLengthMm, sheet.originalLengthMm)
     : sheet.costCentavos;
   return {
     type: sheet.type, id: sheet.id, stockWidthMm: sheet.widthMm, stockLengthMm: sheet.lengthMm,
@@ -114,11 +115,11 @@ function describe(sheet: Sheet, waste: number, minEdge: number): FilmStockPlan {
 export function packFilm(pieces: Piece[], rolls: EstimateRoll[], remnants: EstimateRemnant[], waste: number, minEdge: number) {
   const rollSheets: Sheet[] = rolls.map((item) => ({
     type: 'roll', id: item.id, widthMm: item.widthMm, lengthMm: item.availableBase,
-    originalLengthMm: item.originalBase, costCentavos: item.originalCostCentavos, layoutLengthMm: 0, shelves: [],
+    originalLengthMm: item.originalBase, costBasisLengthMm: item.physicalBase ?? item.availableBase, costCentavos: item.originalCostCentavos, layoutLengthMm: 0, shelves: [],
   }));
   const remnantSheets: Sheet[] = remnants.map((item) => ({
     type: 'remnant', id: item.id, widthMm: item.widthMm, lengthMm: item.lengthMm,
-    originalLengthMm: item.lengthMm, costCentavos: item.costCentavos, layoutLengthMm: 0, shelves: [],
+    originalLengthMm: item.lengthMm, costBasisLengthMm: item.lengthMm, costCentavos: item.costCentavos, layoutLengthMm: 0, shelves: [],
   }));
   const unplaced: { name: string; widthMm: number; lengthMm: number }[] = [];
   const ordered = [...pieces].sort((a, b) =>

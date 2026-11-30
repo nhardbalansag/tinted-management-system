@@ -68,6 +68,7 @@ export interface EstimateLot {
   materialId: number;
   receivedOn: string;
   availableBase: number;
+  physicalBase?: number;
   originalBase: number;
   originalCostCentavos: number;
 }

@@ -69,6 +69,8 @@ export interface StockBalance {
   stockUnit: StockUnitCode;
   threshold: number | null;
   quantityBase: number;
+  reservedBase: number;
+  reservedRemnants: number;
   activeRolls: number;
   activeRemnants: number;
   remnantAreaMm2: number;
@@ -111,6 +113,7 @@ export interface InventoryLot {
   widthMm: number | null;
   originalQuantityBase: number;
   quantityBase: number;
+  reservedBase: number;
   originalCostCentavos: number;
   valueCentavos: number;
 }
@@ -124,6 +127,7 @@ export interface InventoryRemnant {
   lengthMm: number;
   costCentavos: number;
   available: boolean;
+  reserved: boolean;
 }
 
 export interface InventoryReceipt {
@@ -158,6 +162,7 @@ export interface InventoryMovement {
   valueDeltaCentavos: number;
   reversalOfId: number | null;
   reversed: boolean;
+  jobId: number | null;
   createdAt: number;
   note: string;
 }

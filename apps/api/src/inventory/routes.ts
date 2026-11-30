@@ -8,6 +8,7 @@ import type { DatabaseConnection } from '../database/connection.js';
 import {
   inventoryOptions, inventorySummary, listLots, listMovements, listReceipts, listRemnants, listStock, receiptDetail,
 } from './queries.js';
+import { listStockReservations } from '../jobs/service.js';
 import { InventoryError, recordOutgoing, recordReceipt, reverseMovement } from './service.js';
 
 function parse<T>(schema: ZodType<T>, raw: unknown) {
@@ -18,6 +19,7 @@ function parse<T>(schema: ZodType<T>, raw: unknown) {
 
 export function createInventoryRouter(db: DatabaseConnection['db']) {
   const router = Router();
+  router.get('/reservations', (req, res) => { res.json(listStockReservations(db, parse(inventoryQuerySchema, req.query))); });
   router.get('/summary', (_req, res) => { res.json(inventorySummary(db)); });
   router.get('/options', (_req, res) => { res.json(inventoryOptions(db)); });
   router.get('/stock', (req, res) => { res.json(listStock(db, parse(inventoryQuerySchema, req.query))); });

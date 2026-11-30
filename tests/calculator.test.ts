@@ -69,6 +69,18 @@ describe('film and consumable calculation', () => {
     expect(rollsOnly.films[0]?.plans[0]).toMatchObject({ type: 'roll', id: 10 });
   });
 
+  it('caps usage at free stock and rounds from the physical lot balance', () => {
+    const input = stock();
+    input.rolls = [{ ...input.rolls[0]!, availableBase: 2, physicalBase: 3, originalBase: 3, originalCostCentavos: 1 }];
+    const piece = { ...window, widthMm: 1, heightMm: 1, quantity: 1, allowanceMm: 0 };
+    const estimate = calculateFilmPlan({ ...policy, windows: [piece], wasteBasisPoints: 0 }, input);
+    expect(estimate.stockCostCentavos).toBe(0);
+    const actual = calculateActualUsage({ mode: 'actual', film: [{ id: 10, type: 'roll', lengthMm: 1 }], supplies: [] }, input);
+    expect(actual.stockCostCentavos).toBe(0);
+    expect(() => calculateActualUsage({ mode: 'actual', film: [{ id: 10, type: 'roll', lengthMm: 3 }], supplies: [] }, input))
+      .toThrow(/does not have enough length/);
+  });
+
   it('prices actual draw from lot balances and consumes supply estimates in receipt order', () => {
     const input = stock();
     const result = calculateActualUsage({

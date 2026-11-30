@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { materialKinds, movementLabels, receiptSources } from '@tint/shared-types';
+import { Link } from 'react-router';
+import { jobStockName, materialKinds, movementLabels, receiptSources, reservationReleaseLabels } from '@tint/shared-types';
 import type {
-  InventoryLot, InventoryMovement, InventoryReceipt, InventoryRemnant, StockBalance, StockUnitCode,
+  InventoryLot, InventoryMovement, InventoryReceipt, InventoryRemnant, InventoryReservation, StockBalance, StockUnitCode,
 } from '@tint/shared-types';
 import { CatalogDialog, CatalogRows } from '../materials/catalog-controls.js';
 import { formatArea, formatPesos } from '../materials/format.js';
@@ -32,6 +33,10 @@ export function StockView() {
       columns={[
         { label: 'Type', render: (item) => materialKinds[item.kind] },
         { label: 'On hand', render: (item) => <span className="catalog-number">{formatStockQuantity(item.quantityBase, item.stockUnit)}</span> },
+        { label: 'Reserved', render: (item) => <>
+          {formatStockQuantity(item.reservedBase, item.stockUnit)}
+          {item.reservedRemnants > 0 && <span className="catalog-cell-meta">{item.reservedRemnants} held remnants</span>}
+        </> },
         { label: 'Threshold', render: (item) => item.threshold === null ? '—' : formatStockQuantity(item.threshold, item.stockUnit) },
         { label: 'Remnants', render: (item) => item.kind !== 'film' ? '—' : (
           <>{item.activeRemnants}{item.activeRemnants > 0 && <span className="catalog-cell-meta">{formatArea(item.remnantAreaMm2)}</span>}</>
@@ -58,10 +63,11 @@ export function LotsView() {
             {formatStockQuantity(item.quantityBase, item.stockUnit)}
             <span className="catalog-cell-meta">of {formatStockQuantity(item.originalQuantityBase, item.stockUnit)}</span>
           </> },
+          { label: 'Reserved', render: (item) => formatStockQuantity(item.reservedBase, item.stockUnit) },
           { label: 'Value', render: (item) => <>
             {formatPesos(item.valueCentavos)}<span className="catalog-cell-meta">Original {formatPesos(item.originalCostCentavos)}</span>
           </> },
-          { label: 'Actions', render: (item) => item.quantityBase > 0
+          { label: 'Actions', render: (item) => item.quantityBase > item.reservedBase
             ? <button className="button-secondary" aria-label={'Record movement for ' + (item.widthMm === null ? 'lot ' : 'roll ') + item.id} onClick={() => setTarget(item)}>Record movement</button>
             : '—' },
         ]} />
@@ -81,9 +87,9 @@ export function RemnantsView() {
           { label: 'Dimensions', render: (item) => formatStockQuantity(item.widthMm, 'mm') + ' × ' + formatStockQuantity(item.lengthMm, 'mm') },
           { label: 'Area', render: (item) => formatArea(item.widthMm * item.lengthMm) },
           { label: 'Value', render: (item) => formatPesos(item.available ? item.costCentavos : 0) },
-          { label: 'Actions', render: (item) => item.available
+          { label: 'Actions', render: (item) => item.available && !item.reserved
             ? <button className="button-secondary" aria-label={'Record movement for remnant ' + item.id} onClick={() => setTarget(item)}>Record movement</button>
-            : 'Out of stock' },
+            : item.reserved ? 'Reserved' : 'Out of stock' },
         ]} />
       {target && <MovementEditor target={{ remnant: target }} close={() => setTarget(undefined)} saved={() => setTarget(undefined)} />}
     </>
@@ -144,6 +150,25 @@ export function ReceiptsView() {
   );
 }
 
+export function ReservationsView() {
+  return (
+    <InventoryTable<InventoryReservation> title="Stock reservations" section="reservations"
+      searchLabel="Search material, job order, or quotation"
+      filters={[{ value: 'all', label: 'All reservations' }, { value: 'active', label: 'Held' }, { value: 'finished', label: 'Released' }]}
+      name={(item) => <>{item.materialName}<span className="catalog-cell-meta">{jobStockName(item.kind, item.stockId)}</span></>}
+      columns={[
+        { label: 'Job order', render: (item) => <Link className="customer-link" to={'/job-orders/' + item.jobId}>{item.jobNumber}</Link> },
+        { label: 'Reserved quantity', render: (item) => formatStockQuantity(item.quantityBase, item.stockUnit) },
+        { label: 'Reserved at', render: (item) => formatMovementTime(item.reservedAt) },
+        { label: 'Used from hold', render: (item) => item.usedBase === null ? '—' : formatStockQuantity(item.usedBase, item.stockUnit) },
+        { label: 'Status', render: (item) => item.releasedAt === null ? 'Held' : <>
+          {item.releaseReason ? reservationReleaseLabels[item.releaseReason] : 'Released'}
+          <span className="catalog-cell-meta">{formatMovementTime(item.releasedAt)}</span>
+        </> },
+      ]} />
+  );
+}
+
 export function MovementsView() {
   const [movement, setMovement] = useState<InventoryMovement>();
   return (
@@ -161,8 +186,9 @@ export function MovementsView() {
           { label: 'When', render: (item) => formatMovementTime(item.createdAt) },
           { label: 'Quantity change', render: (item) => changeQuantity(item.quantityDelta, item.stockUnit) },
           { label: 'Value change', render: (item) => <span className="catalog-number">{formatStockChange(item.valueDeltaCentavos)}</span> },
-          { label: 'Note', render: (item) => item.note || '—' },
-          { label: 'Actions', render: (item) => !item.reversed && item.kind !== 'reversal' && item.kind !== 'remnantAdded'
+          { label: 'Note', render: (item) => item.jobId
+            ? <Link className="customer-link" to={'/job-orders/' + item.jobId}>{item.note || 'Open job order'}</Link> : item.note || '—' },
+          { label: 'Actions', render: (item) => !item.jobId && !item.reversed && item.kind !== 'reversal' && item.kind !== 'remnantAdded'
             ? <button className="button-secondary" aria-label={'Reverse movement ' + item.id} onClick={() => setMovement(item)}>Reverse</button>
             : '—' },
         ]} />

@@ -3,9 +3,11 @@ import type { CalculatorStock } from '@tint/shared-types';
 import type { DatabaseConnection } from '../database/connection.js';
 import { filmRemnants, inventoryLots, purchaseItems, purchases } from '../database/inventory-schema.js';
 import { materials } from '../database/materials-schema.js';
+import { readReservedStock } from '../inventory/reservations.js';
 
-export function getCalculatorStock(db: DatabaseConnection['db']): CalculatorStock {
+export function getCalculatorStock(db: DatabaseConnection['db'], exceptJobId?: number): CalculatorStock {
   return db.transaction((tx) => {
+    const reserved = readReservedStock(tx, exceptJobId);
     const entries = tx.select({
       id: materials.id, name: materials.name, code: materials.code, kind: materials.kind, stockUnit: materials.stockUnit,
       widthMm: materials.rollWidthMm, quantityBase: materials.purchaseQuantityBase, costCentavos: materials.purchaseCostCentavos,
@@ -20,7 +22,12 @@ export function getCalculatorStock(db: DatabaseConnection['db']): CalculatorStoc
       .innerJoin(purchases, eq(purchases.id, purchaseItems.receiptId))
       .innerJoin(materials, eq(materials.id, purchaseItems.materialId))
       .where(and(gt(inventoryLots.quantityBase, 0), or(eq(materials.kind, 'film'), eq(materials.kind, 'supply'))))
-      .orderBy(asc(inventoryLots.id)).all();
+      .orderBy(asc(inventoryLots.id)).all()
+      .map((lot) => {
+        const held = reserved.lots.get(lot.id) ?? 0;
+        return { ...lot, physicalBase: held ? lot.availableBase : undefined, availableBase: lot.availableBase - held };
+      })
+      .filter((lot) => lot.availableBase > 0);
 
     const remnants = tx.select({
       id: filmRemnants.id, materialId: purchaseItems.materialId, widthMm: filmRemnants.widthMm,
@@ -36,9 +43,9 @@ export function getCalculatorStock(db: DatabaseConnection['db']): CalculatorStoc
         kind === 'supply' ? [{ id, code, name, stockUnit, quantityBase, costCentavos }] : []),
       rolls: lots.flatMap(({ kind, widthMm, ...lot }) =>
         kind === 'film' && widthMm !== null ? [{ ...lot, widthMm }] : []),
-      supplyLots: lots.flatMap(({ kind, id, materialId, receivedOn, availableBase, originalBase, originalCostCentavos }) =>
-        kind === 'supply' ? [{ id, materialId, receivedOn, availableBase, originalBase, originalCostCentavos }] : []),
-      remnants,
+      supplyLots: lots.flatMap(({ kind, id, materialId, receivedOn, availableBase, physicalBase, originalBase, originalCostCentavos }) =>
+        kind === 'supply' ? [{ id, materialId, receivedOn, availableBase, physicalBase, originalBase, originalCostCentavos }] : []),
+      remnants: remnants.filter(({ id }) => !reserved.remnants.has(id)),
     };
   });
 }

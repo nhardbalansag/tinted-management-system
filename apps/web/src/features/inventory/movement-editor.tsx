@@ -48,7 +48,7 @@ export function MovementEditor({ target, close, saved }: { target: StockTarget; 
     <CatalogDialog title="Record stock movement" close={close} busy={mutation.isPending}>
       <p className="inventory-dialog-caption">
         {lot ? lot.materialName + ' · ' + (lot.widthMm === null ? 'Lot #' : 'Roll #') + lot.id
-          + ' · ' + formatStockQuantity(lot.quantityBase, lot.stockUnit) + ' remaining'
+          + ' · ' + formatStockQuantity(lot.quantityBase - lot.reservedBase, lot.stockUnit) + ' available for movements'
           : remnant?.materialName + ' · Remnant #' + remnant?.id + ' · Whole piece'}
       </p>
       <form onSubmit={submit}>

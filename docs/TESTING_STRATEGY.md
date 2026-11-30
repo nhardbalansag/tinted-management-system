@@ -18,4 +18,6 @@ TM6 checks upgrading a TM5 database, persisted profiles and vehicles, normalized
 
 TM7 verifies a TM6 upgrade, shared stock coverage, discounts and totals, stale issue detection, immutable versions, approval of the current version, scoped PDF downloads, and unchanged lot balances and movement history. Compare PDF text and inspect rendered pages from an isolated quotation fixture.
 
-Future coverage will add idempotent job completion and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.
+TM8 verifies migration replay, approved-only conversion, concurrent conversion and completion retries, reservation capacity, restock and replan, cancellation, actual usage with offcut credits, frozen labor rates, protected stock movements and atomic completion and reversal. Browser checks exercise the compiled job and inventory views at desktop and narrow widths.
+
+Future financial tests will reconcile payments, refunds and job revenue. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

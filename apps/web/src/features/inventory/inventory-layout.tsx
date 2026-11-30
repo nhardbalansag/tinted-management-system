@@ -48,6 +48,7 @@ export function InventoryLayout() {
         <NavLink to="/inventory/remnants">Remnants</NavLink>
         <NavLink to="/inventory/receipts">Receipts</NavLink>
         <NavLink to="/inventory/movements">Movements</NavLink>
+        <NavLink to="/inventory/reservations">Reservations</NavLink>
       </nav>
       {message && <p className="catalog-status inventory-feedback" role="status">{message}</p>}
       <Outlet />

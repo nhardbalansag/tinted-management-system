@@ -429,6 +429,35 @@ button:disabled { cursor: progress; opacity: .7; }
   .customer-profile-details { grid-template-columns: minmax(0, 1fr); }
 }
 
+.job-section { min-width: 0; }
+.job-section h2 { @apply mb-3 text-lg font-semibold; }
+.job-section .catalog-toolbar h2 { margin-bottom: 0; }
+.job-actions { @apply flex flex-wrap items-center gap-2; }
+.job-content { @apply grid min-w-0 gap-4; }
+.job-grid { @apply grid items-start gap-4; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.job-facts { @apply mb-4 divide-y divide-line; }
+.job-facts > div { @apply grid gap-1 py-2 text-sm; }
+.job-facts dt { @apply font-semibold; }
+.job-facts dd, .job-note { @apply text-muted; white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-hint, .job-footnote { @apply text-sm text-muted; }
+.job-hint { @apply mb-2; }
+.job-footnote { @apply px-5 py-3; }
+.job-note { @apply mt-2; }
+.job-section details p, .job-section details ul { @apply mt-2 text-sm text-muted; }
+.job-section details ul, .job-shortages ul { @apply ml-5 list-disc; }
+.job-shortages { @apply mx-5 mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900; }
+.job-status { @apply inline-flex rounded-full bg-[#f0f4f2] px-2.5 py-1 text-xs font-semibold text-muted; white-space: nowrap; }
+.job-status[data-status='inProgress'] { @apply bg-sky-50 text-sky-800; }
+.job-status[data-status='completed'] { @apply bg-emerald-50 text-emerald-900; }
+.job-status:is([data-status='reversed'], [data-status='cancelled']) { @apply bg-amber-50 text-amber-900; }
+.job-usage-editor { @apply my-3 grid justify-items-start gap-2; }
+.job-usage-editor fieldset { width: 100%; }
+.job-labor-fields { @apply my-4 rounded-lg border border-line p-3; }
+.job-labor-fields legend { @apply px-1 text-sm font-semibold; }
+@media (max-width: 880px) {
+  .job-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 .quote-section { min-width: 0; }
 .quote-section h2 { @apply mb-4 text-lg font-semibold; }
 .quote-selected, .quote-actions, .quote-heading, .quote-version-bar { @apply flex flex-wrap items-center gap-3; }

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
-import { roundCentavos } from '@tint/calculation-engine';
+import { afterEstimatedDraw, roundCentavos } from '@tint/calculation-engine';
 import { serviceCoverage, windowPositions } from '@tint/shared-types';
 import type {
-  CalculatorStock, PlannedCalculation, QuotationEstimate, QuotationInput, QuotationLineEstimate,
+  PlannedCalculation, QuotationEstimate, QuotationInput, QuotationLineEstimate,
   QuotationMaterialSnapshot, QuotationSnapshot, QuotationTotals,
 } from '@tint/shared-types';
 import { getCalculatorStock } from '../calculator/stock.js';
@@ -43,29 +43,6 @@ export function quotationSubject(db: Db, input: QuotationInput) {
   const packages = db.select({ id: servicePackages.id }).from(servicePackages).where(inArray(servicePackages.id, ids)).all();
   if (packages.length !== ids.length) throw new QuotationError(400, 'Choose existing service packages.');
   return { customer, vehicle, templateId };
-}
-
-function afterEstimatedDraw(stock: CalculatorStock, plan: PlannedCalculation): CalculatorStock {
-  const lengths = new Map<number, number>();
-  const usedRemnants = new Set<number>();
-  for (const { plans } of plan.films) {
-    for (const piece of plans) {
-      if (piece.type === 'roll') lengths.set(piece.id, piece.drawLengthMm);
-      else usedRemnants.add(piece.id);
-    }
-  }
-  const amounts = new Map<number, number>();
-  for (const { lots } of plan.supplies) {
-    for (const { id, quantityBase } of lots) amounts.set(id, (amounts.get(id) ?? 0) + quantityBase);
-  }
-  return {
-    ...stock,
-    rolls: stock.rolls.map((row) => ({ ...row, availableBase: row.availableBase - (lengths.get(row.id) ?? 0) }))
-      .filter(({ availableBase }) => availableBase > 0),
-    remnants: stock.remnants.filter(({ id }) => !usedRemnants.has(id)),
-    supplyLots: stock.supplyLots.map((row) => ({ ...row, availableBase: row.availableBase - (amounts.get(row.id) ?? 0) }))
-      .filter(({ availableBase }) => availableBase > 0),
-  };
 }
 
 function materialSnapshots(db: Db, plan: PlannedCalculation): QuotationMaterialSnapshot[] {
