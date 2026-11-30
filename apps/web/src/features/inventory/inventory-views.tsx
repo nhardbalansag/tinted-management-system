@@ -143,7 +143,11 @@ export function ReceiptsView() {
           { label: 'Reference', render: (item) => item.reference || '—' },
           { label: 'Lines', render: (item) => item.lineCount },
           { label: 'Total', render: (item) => formatPesos(item.totalCentavos) },
-          { label: 'Actions', render: (item) => <button className="button-secondary" aria-label={'View receipt ' + item.id} onClick={() => setReceipt(item)}>View receipt</button> },
+          { label: 'Actions', render: (item) => <div className="finance-actions">
+            <button className="button-secondary" aria-label={'View receipt ' + item.id} onClick={() => setReceipt(item)}>View receipt</button>
+            {item.source === 'purchase' && <Link className="customer-link" aria-label={'Supplier payments for receipt ' + item.id}
+              to={'/finances/purchases/' + item.id}>Supplier payments</Link>}
+          </div> },
         ]} />
       {receipt && <ReceiptDetails receipt={receipt} close={() => setReceipt(undefined)} />}
     </>

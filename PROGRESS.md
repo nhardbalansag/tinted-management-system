@@ -136,8 +136,18 @@ Completion uses actual material and labor costs with the approved equipment, ove
 
 Payments and refunds record cash movements and keep job sales separate. Corrected entries remain linked to their originals. The build retained two upstream Zod annotation warnings.
 
+## TM10 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM10.1 Sales and operating results | PASS | Synthetic fixtures matched job sales, material use and labor to P&L at Manila midnight and posted later corrections in their own period. Verified daily, Monday-start weekly, monthly and annual grouping. |
+| TM10.2 Cash flow and supplier settlements | PASS | Owner-only, immutable settlements enforce purchase and refund limits and replay safely. A ₱400 payment and ₱100 refund on a ₱1,000 receipt left ₱700 outstanding. The browser showed ₱200 net cash movement alongside a separate ₱500 customer deposit. |
+| TM10.3 Inventory and business performance | PASS | Tests reconciled the stock ledger, saved offcuts, damage reversal, wastage, allocated service and film costs, vehicle categories, receivables and quotation versions. The dashboard showed ₱1,500 sales, ₱150 direct material cost, ₱1,350 operating profit and ₱850 inventory value from an isolated fixture. |
+| TM10.4 Verification | PASS | TM9 migrated twice with existing payments preserved. Lint, type checks, all 39 tests and the production build passed. Drizzle regeneration found no schema changes. npm audit found zero known vulnerabilities. The compiled app served Reports directly. Desktop and 390 px checks verified report sections, grouped sales, the chart, horizontally scrollable tables and supplier settlements. |
+
+Earlier quotations with no saved vehicle body appear as Unclassified. Prior supplier payments can be entered using their original dates. The production build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM10 Financial reporting
 - [ ] TM11 Financial forecasting
 - [ ] TM12 Security and reliability
 - [ ] TM13 CNC integration

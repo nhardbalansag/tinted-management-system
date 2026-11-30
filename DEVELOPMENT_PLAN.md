@@ -95,6 +95,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM9.3 | Expenses and cash activity | Record operating expenses by category and reverse them through linked entries. Reconcile payments, refunds, expenses and reversals within an inclusive date range. |
 | TM9.4 | Verification | Verify migration replay, authorization, simultaneous writes, balances, immutable history, desktop and narrow workflows, lint, type checks, tests and production build. |
 
+## TM10 · Financial reporting
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM10.1 | Sales and operating results | Group completed sales and reversals by day, Monday-start week, month or year. Reconcile P&L to direct labor, consumed stock, operating expenses and stock losses using Manila business dates. |
+| TM10.2 | Cash flow and supplier settlements | Add dated, immutable payments and refunds against stock purchases. Reconcile recorded customer, supplier and expense movement to the cash ledger. |
+| TM10.3 | Inventory and business performance | Report historical stock value, stock purchases, net usage, wastage, profitability, outstanding completed-job balances and quotation conversion. Use live figures on the owner dashboard. |
+| TM10.4 | Verification | Verify TM9 upgrade, owner-only access, historical reporting, settlement limits and reconciliation. Check desktop and narrow workflows and run lint, type checks, tests and the production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

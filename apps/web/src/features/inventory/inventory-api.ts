@@ -34,7 +34,10 @@ export function useInventoryWrite<T>(path: 'purchases' | 'movements' | 'reversal
   return useMutation({
     mutationFn: (input: T) => request('/inventory/' + path, { method: 'POST', body: JSON.stringify(input) }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: inventoryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: inventoryKey }),
+        queryClient.invalidateQueries({ queryKey: ['finances', 'reports'] }),
+      ]);
       saved();
     },
   });

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CashEntry, CashTotals, CatalogPage, JobAccount } from '@tint/shared-types';
+import type { CashEntry, CashTotals, CatalogPage, FinancialReport, JobAccount, PurchaseAccount, ReportRange } from '@tint/shared-types';
 import { expenseCategorySchema, expenseSchema, jobAccountSummarySchema } from '@tint/validation';
 import { request } from '../../lib/api.js';
 import { catalogResource } from '../materials/catalog-api.js';
@@ -32,6 +32,25 @@ export function useCashActivity(page: number, from: string, to: string) {
     queryFn: ({ signal }) => {
       const query = new URLSearchParams({ page: String(page), ...(from && { from }), ...(to && { to }) });
       return request(base + '/cash?' + query, { signal }) as Promise<CatalogPage<CashEntry> & { summary: CashTotals }>;
+    },
+    retry: false,
+  });
+}
+
+export function usePurchaseAccount(id: number) {
+  return useQuery({
+    queryKey: [...financeKey, 'purchase', id],
+    queryFn: ({ signal }) => request(base + '/purchases/' + id, { signal }) as Promise<PurchaseAccount>,
+    retry: false,
+  });
+}
+
+export function useFinancialReport({ from, to, period }: ReportRange) {
+  return useQuery({
+    queryKey: [...financeKey, 'reports', from, to, period],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ from, to, period });
+      return request(base + '/reports?' + params, { signal }) as Promise<FinancialReport>;
     },
     retry: false,
   });

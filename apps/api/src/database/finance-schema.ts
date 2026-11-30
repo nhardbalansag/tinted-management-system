@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { PaymentKind, PaymentMethod } from '@tint/shared-types';
+import { purchases } from './inventory-schema.js';
 import { jobOrders } from './jobs-schema.js';
 
 export const payments = sqliteTable('payments', {
@@ -38,6 +39,41 @@ export const paymentRefunds = sqliteTable('payment_refunds', {
   check('payment_refund_method_check', sql`${row.method} IN ('cash', 'bank', 'eWallet', 'card', 'other')`),
   check('payment_refund_date_check', sql`date(${row.occurredOn}, '+0 days') IS NOT NULL AND date(${row.occurredOn}, '+0 days') = ${row.occurredOn}`),
   check('payment_refund_reason_check', sql`length(trim(${row.reason})) BETWEEN 1 AND 500`),
+]);
+
+export const supplierPayments = sqliteTable('supplier_payments', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  purchaseId: integer('purchase_id').notNull().references(() => purchases.id),
+  amountCentavos: integer('amount_centavos').notNull(),
+  occurredOn: text('occurred_on').notNull(),
+  method: text('method').notNull().$type<PaymentMethod>(),
+  reference: text('reference').notNull(),
+  note: text('note').notNull(),
+  postedAt: integer('posted_at').notNull(),
+}, (row) => [
+  index('supplier_payment_purchase_idx').on(row.purchaseId),
+  index('supplier_payment_date_idx').on(row.occurredOn),
+  check('supplier_payment_amount_check', sql`typeof(${row.amountCentavos}) = 'integer' AND ${row.amountCentavos} BETWEEN 1 AND 9000000000`),
+  check('supplier_payment_method_check', sql`${row.method} IN ('cash', 'bank', 'eWallet', 'card', 'other')`),
+  check('supplier_payment_date_check', sql`date(${row.occurredOn}, '+0 days') IS NOT NULL AND date(${row.occurredOn}, '+0 days') = ${row.occurredOn}`),
+]);
+
+export const supplierRefunds = sqliteTable('supplier_refunds', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  paymentId: integer('payment_id').notNull().references(() => supplierPayments.id),
+  amountCentavos: integer('amount_centavos').notNull(),
+  occurredOn: text('occurred_on').notNull(),
+  method: text('method').notNull().$type<PaymentMethod>(),
+  reference: text('reference').notNull(),
+  reason: text('reason').notNull(),
+  postedAt: integer('posted_at').notNull(),
+}, (row) => [
+  index('supplier_refund_payment_idx').on(row.paymentId),
+  index('supplier_refund_date_idx').on(row.occurredOn),
+  check('supplier_refund_amount_check', sql`typeof(${row.amountCentavos}) = 'integer' AND ${row.amountCentavos} BETWEEN 1 AND 9000000000`),
+  check('supplier_refund_method_check', sql`${row.method} IN ('cash', 'bank', 'eWallet', 'card', 'other')`),
+  check('supplier_refund_date_check', sql`date(${row.occurredOn}, '+0 days') IS NOT NULL AND date(${row.occurredOn}, '+0 days') = ${row.occurredOn}`),
+  check('supplier_refund_reason_check', sql`length(trim(${row.reason})) BETWEEN 1 AND 500`),
 ]);
 
 export const expenseCategories = sqliteTable('expense_categories', {

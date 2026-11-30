@@ -48,7 +48,15 @@ A payment records money received for a job on its actual business date in Asia/M
 
 A refund references one original payment. The cumulative amount can reach the original receipt, and each refund date must be on or after its receipt date. To correct a posted payment, record the linked refund or correction before entering the replacement.
 
-Record paid operating expenses separately from material inventory purchases and job costs. Each expense keeps the category name in effect when it was posted. An expense reversal creates one opposite entry using the original amount and payment method, with a date and reason. Recorded cash activity sums job receipts less refunds and operating expenses plus expense reversals. Job sales and inventory values are tracked separately.
+Record paid operating expenses separately from material inventory purchases and job costs. Each expense keeps the category name in effect when it was posted. An expense reversal creates one opposite entry using the original amount and payment method, with a date and reason. Recorded cash activity sums customer receipts and supplier refunds less customer refunds, supplier payments and operating expenses, plus expense reversals. Job sales and inventory value are tracked separately.
+
+Record supplier payments against purchase receipts by the date money moved. Net payments can reach the original purchase total. Each supplier refund links to its original payment and follows the same date and amount limits as a customer refund.
+
+Reports use inclusive Asia/Manila business dates. A job sale and its actual direct material and labor costs post when the job is completed. A reversal offsets all three in its own period. Gross profit is sales after direct costs. Net operating profit then deducts paid operating expenses after reversals and recorded stock damage and wastage. Job profitability includes the frozen equipment, overhead and additional allocations. Keep those allocations separate from operating expenses in the operating statement.
+
+Closing stock value uses signed stock movements through the end date and includes reusable remnants. Material usage deducts the value of offcuts saved. Purchase, usage and loss activity use the stock posting date. Receivables include previously completed jobs and customer settlements through the end date. Quotation conversion counts each first issue in the selected range and uses the latest issued version and decision as of the end date.
+
+Service profitability allocates actual material cost using quoted material cost, then selling price, then equal shares. Film profitability uses measured consumption after offcut credits. It allocates job sales and other costs by each film's net cost, with equal shares when all film costs are zero. Vehicle body groupings use issued snapshots where available.
 
 A customer profile requires a name. Contact details, address and notes are optional, and profiles can share a name, email or phone. A customer vehicle requires a make and model. Its plate is optional and is stored in uppercase without spaces or hyphens. A nonblank plate identifies one vehicle per customer. A vehicle can link a saved measurement template, and an entered model year must fit the template's year range when saving that vehicle.
 

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { jobStatuses, materialLimits, paymentKinds, paymentMethods } from '@tint/shared-types';
+import { jobStatuses, materialLimits, paymentKinds, paymentMethods, reportPeriods } from '@tint/shared-types';
 import type {
   Expense, ExpenseCategory, ExpenseInput, ExpenseReversalInput, JobAccountSummary, JobStatus,
-  PaymentInput, PaymentKind, PaymentMethod, PaymentRefundInput,
+  PaymentInput, PaymentKind, PaymentMethod, PaymentRefundInput, SupplierPaymentInput,
 } from '@tint/shared-types';
 import { catalogIdSchema, catalogQuerySchema } from './materials.js';
 
@@ -20,6 +20,7 @@ const cashInput = z.strictObject({
 });
 
 export const paymentInputSchema = cashInput.extend({ kind, note: z.string().trim().max(500) }) satisfies z.ZodType<PaymentInput>;
+export const supplierPaymentInputSchema = paymentInputSchema.omit({ kind: true }) satisfies z.ZodType<SupplierPaymentInput>;
 export const refundInputSchema = cashInput.extend({ reason }) satisfies z.ZodType<PaymentRefundInput>;
 export const expenseInputSchema = cashInput.extend({
   categoryId: catalogIdSchema,
@@ -41,6 +42,10 @@ export const expenseQuerySchema = catalogQuerySchema.extend({
 });
 export const cashQuerySchema = catalogQuerySchema.extend({
   from: businessDate.optional(), to: businessDate.optional(),
+}).refine(({ from, to }) => !from || !to || from <= to, 'The start date must be on or before the end date.');
+
+export const reportQuerySchema = z.strictObject({
+  from: businessDate.optional(), to: businessDate.optional(), period: z.enum(reportPeriods).default('day'),
 }).refine(({ from, to }) => !from || !to || from <= to, 'The start date must be on or before the end date.');
 
 export const jobAccountSummarySchema = z.object({

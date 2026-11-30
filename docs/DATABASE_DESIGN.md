@@ -102,10 +102,19 @@ Conversion, replanning and completion use immediate SQLite transactions. Stock t
 | expenses | Paid operating costs and the category name at posting | Category foreign key, whole centavos, payment date and immutable original record. |
 | expense_reversals | Offset for a posted expense | One immutable reversal per original expense, with its own date and reason. |
 
-Finance writes use immediate transactions and shared retry keys. SQL guards protect posted records, payment limits and linked corrections. Cash activity reads the four transaction sources together with signed amounts. Job sales remain sourced from job completions and their reversals.
+Finance writes use immediate transactions and shared retry keys. SQL guards protect posted records, payment limits and linked corrections. Cash activity reads the transaction sources together with signed amounts. Job sales remain sourced from job completions and their reversals.
+
+## TM10 tables
+
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| supplier_payments | Dated cash paid against an inventory purchase | Purchase foreign key, posted centavos and method, and net payments capped at the receipt total. |
+| supplier_refunds | Dated cash returned against a supplier payment | Payment foreign key, refund date at or after payment, and cumulative refunds capped at the original payment. |
+
+Settlement rows are immutable and share the finance retry mechanism. The existing quotation snapshot adds an optional frozen vehicle body for newly issued versions. The report API reads the source tables in one transaction. It derives historical stock value from signed stock movements and uses source job and expense reversals in their own periods.
 
 ## Future data domains
 
-- TM10–TM13 add reporting, forecasting, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
+- TM11–TM13 add forecasting, auditing and cutting plans.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

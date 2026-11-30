@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { Dashboard } from './features/dashboard.js';
 import { InventoryLayout } from './features/inventory/inventory-layout.js';
 import { LotsView, MovementsView, ReceiptsView, RemnantsView, ReservationsView, StockView } from './features/inventory/inventory-views.js';
 import { CatalogLayout } from './features/materials/catalog-layout.js';
@@ -14,6 +13,9 @@ import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
+const Dashboard = lazy(() => import('./features/dashboard.js').then((module) => ({ default: module.Dashboard })));
+const ReportsPage = lazy(() => import('./features/finance/reports-page.js').then((module) => ({ default: module.ReportsPage })));
+const PurchasePaymentsPage = lazy(() => import('./features/finance/supplier-page.js').then((module) => ({ default: module.PurchasePaymentsPage })));
 const FinanceLayout = lazy(() => import('./features/finance/cash-page.js').then((module) => ({ default: module.FinanceLayout })));
 const CashActivityPage = lazy(() => import('./features/finance/cash-page.js').then((module) => ({ default: module.CashActivityPage })));
 const AccountsPage = lazy(() => import('./features/finance/accounts-page.js').then((module) => ({ default: module.AccountsPage })));
@@ -61,7 +63,9 @@ export function App() {
   return (
     <Routes>
       <Route element={<WorkspaceLayout owner={session.data} />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading dashboard…</p>}><Dashboard /></Suspense>
+        )} />
         <Route path="materials" element={<CatalogLayout />}>
           <Route index element={<MaterialList />} />
           <Route path="categories" element={<CategoryDirectory />} />
@@ -122,6 +126,12 @@ export function App() {
         </Route>
         <Route path="finances/jobs/:id" element={(
           <Suspense fallback={<p className="catalog-empty" role="status">Loading payment account…</p>}><JobPaymentsPage /></Suspense>
+        )} />
+        <Route path="finances/purchases/:id" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading supplier payments…</p>}><PurchasePaymentsPage /></Suspense>
+        )} />
+        <Route path="reports" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading reports…</p>}><ReportsPage /></Suspense>
         )} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

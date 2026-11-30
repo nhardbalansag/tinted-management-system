@@ -4,6 +4,7 @@ import type { ZodType } from 'zod';
 import {
   accountQuerySchema, cashQuerySchema, catalogIdSchema, catalogQuerySchema, expenseCategoryInputSchema,
   expenseInputSchema, expenseQuerySchema, expenseReversalInputSchema, paymentInputSchema, refundInputSchema,
+  reportQuerySchema, supplierPaymentInputSchema,
 } from '@tint/validation';
 import type { DatabaseConnection } from '../database/connection.js';
 import { OperationConflict } from '../database/operations.js';
@@ -12,6 +13,8 @@ import { getJobAccount, listJobAccounts, recordPayment, recordRefund } from './a
 import { cashActivity } from './cash.js';
 import { expenseOptions, listExpenseCategories, listExpenses, recordExpense, recordExpenseReversal, saveExpenseCategory } from './expenses.js';
 import { FinanceError } from './records.js';
+import { financialReport } from './reports.js';
+import { getPurchaseAccount, recordSupplierPayment, recordSupplierRefund } from './suppliers.js';
 
 function parse<T>(schema: ZodType<T>, input: unknown) {
   const parsed = schema.safeParse(input);
@@ -37,6 +40,17 @@ export function createFinanceRouter(db: DatabaseConnection['db']) {
     res.status(result.replayed ? 200 : 201).json(result);
   });
   router.get('/cash', (req, res) => { res.json(cashActivity(db, parse(cashQuerySchema, req.query))); });
+
+  router.get('/reports', (req, res) => { res.json(financialReport(db, parse(reportQuerySchema, req.query))); });
+  router.get('/purchases/:purchaseId', (req, res) => { res.json(getPurchaseAccount(db, recordId(req.params.purchaseId))); });
+  router.post('/purchases/:purchaseId/payments', (req, res) => {
+    const result = recordSupplierPayment(db, recordId(req.params.purchaseId), parse(supplierPaymentInputSchema, req.body));
+    res.status(result.replayed ? 200 : 201).json(result);
+  });
+  router.post('/purchases/:purchaseId/payments/:paymentId/refunds', (req, res) => {
+    const result = recordSupplierRefund(db, recordId(req.params.purchaseId), recordId(req.params.paymentId), parse(refundInputSchema, req.body));
+    res.status(result.replayed ? 200 : 201).json(result);
+  });
 
   router.get('/expenses', (req, res) => { res.json(listExpenses(db, parse(expenseQuerySchema, req.query))); });
   router.post('/expenses', (req, res) => {

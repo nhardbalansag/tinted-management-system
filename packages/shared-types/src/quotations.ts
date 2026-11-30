@@ -1,5 +1,6 @@
 import type { EstimateWindow, PlannedCalculation } from './calculator.js';
 import type { StockUnitCode } from './materials.js';
+import type { VehicleBody } from './vehicles.js';
 import type { LaborRate, PricingDefaults, ServiceDiscount, ServicePackage, ServicePreview } from './services.js';
 
 export const quotationStatuses = {
@@ -69,6 +70,7 @@ export interface QuotationSnapshot {
   customerVehicleId: number | null;
   vehicle: { label: string; plate: string | null } | null;
   templateId: number | null;
+  vehicleBody?: VehicleBody | null;
   offer: Omit<QuotationInput, 'lines' | 'customerId' | 'customerVehicleId' | 'templateId'>;
   pricingDefaults: PricingDefaults;
   lines: QuotationLineEstimate[];

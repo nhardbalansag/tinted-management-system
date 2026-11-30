@@ -5,11 +5,11 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   ActualCalculation, CalculatorOptions, CashEntry, CashTotals, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
-  Expense, ExpenseInput, JobAccount, PaymentInput, PaymentRefundInput,
+  Expense, ExpenseInput, FinancialReport, JobAccount, PaymentInput, PaymentRefundInput, PurchaseAccount,
   InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventoryReservation, InventorySummary, JobCompletionInput, JobDetail,
   Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
   ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
@@ -24,15 +24,16 @@ import {
   customers, customerServiceHistory, customerVehicles, expenseCategories, expenses, filmRemnants, inventoryLots, materialCategories, materials,
   paymentRefunds, payments, pricingDefaults, purchases,
   jobCompletions, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
-  stockReservations, suppliers,
+  stockReservations, supplierPayments, supplierRefunds, suppliers,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
-import { recordReceipt } from '../apps/api/src/inventory/service.js';
+import { recordPayment } from '../apps/api/src/finance/accounts.js';
+import { recordOutgoing, recordReceipt, reverseMovement } from '../apps/api/src/inventory/service.js';
 import { changeJob, convertQuotation } from '../apps/api/src/jobs/service.js';
-import { completeJob } from '../apps/api/src/jobs/completion.js';
+import { completeJob, reverseJob } from '../apps/api/src/jobs/completion.js';
 import { estimateQuotation } from '../apps/api/src/quotations/pricing.js';
-import { decideQuotation, issueQuotation, saveQuotation } from '../apps/api/src/quotations/service.js';
+import { decideQuotation, issueQuotation, reviseQuotation, saveQuotation } from '../apps/api/src/quotations/service.js';
 import { saveServicePackage } from '../apps/api/src/services/service.js';
 import { getVariant, saveVariant } from '../apps/api/src/vehicles/service.js';
 
@@ -102,7 +103,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 9 });
+    expect(migrations).toEqual({ count: 10 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -1345,7 +1346,7 @@ async function financeApi() {
 }
 
 describe('job payments, expenses and recorded cash', () => {
-  it('upgrades a TM8 workspace without changing a completed job', () => {
+  it('upgrades TM8 and TM9 workspaces without changing completed jobs or customer payments', () => {
     const original = new URL('../apps/api/drizzle/', import.meta.url);
     const baseline = join(directory.path, 'tm8-migrations');
     mkdirSync(join(baseline, 'meta'), { recursive: true });
@@ -1368,6 +1369,27 @@ describe('job payments, expenses and recorded cash', () => {
       expect(previous.db.select().from(jobCompletions).get()).toEqual(originalCompletion);
       expect(previous.db.select().from(payments).all()).toEqual([]);
       expect(previous.db.select().from(expenseCategories).all()).toHaveLength(7);
+
+      const tm9Baseline = join(directory.path, 'tm9-migrations');
+      mkdirSync(join(tm9Baseline, 'meta'), { recursive: true });
+      const tm9Entries = journal.entries.slice(0, 9) as { tag: string }[];
+      for (const { tag } of tm9Entries) copyFileSync(new URL(tag + '.sql', original), join(tm9Baseline, tag + '.sql'));
+      writeFileSync(join(tm9Baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries: tm9Entries }));
+      const tm9 = openDatabase(join(directory.path, 'tm10-upgrade.sqlite'), { create: true });
+      try {
+        migrate(tm9.db, { migrationsFolder: tm9Baseline });
+        const { ids: tm9Jobs } = financeFixture(tm9.db);
+        const payment = tm9.db.insert(payments).values({
+          jobId: tm9Jobs[0]!, kind: 'deposit', amountCentavos: 10000, occurredOn: '2024-08-01',
+          method: 'cash', reference: 'Existing deposit', note: '', postedAt: Date.now(),
+        }).returning().get();
+        applyMigrations(tm9);
+        applyMigrations(tm9);
+        expect(tm9.db.select().from(payments).all()).toEqual([payment]);
+        expect(tm9.db.select().from(supplierPayments).all()).toEqual([]);
+      } finally {
+        tm9.sqlite.close();
+      }
     } finally {
       previous.sqlite.close();
     }
@@ -1499,5 +1521,196 @@ describe('job payments, expenses and recorded cash', () => {
     });
     expect((await report('')).summary).toMatchObject({ netCentavos: 80000 });
     expect((await call('/finances/cash?from=2024-08-20&to=2024-08-11')).status).toBe(400);
+  }, 20000);
+});
+
+function reportingFilm(db: DatabaseConnection['db'], code: string, cost: number) {
+  return db.insert(materials).values({
+    code, name: code, kind: 'film', categoryId: 1, brand: '', stockUnit: 'mm', purchaseUnit: 'roll',
+    purchaseQuantityBase: 1000, purchaseCostCentavos: cost, filmType: 'ceramic', rollWidthMm: 1000, vltBasisPoints: 2000,
+  }).returning({ id: materials.id }).get().id;
+}
+
+describe('financial reporting', () => {
+  it('adds only dated supplier settlements to recorded cash and protects the purchase balance', async () => {
+    const { api, call, post } = await financeApi();
+    const { db, sqlite } = connection;
+    const materialId = reportingFilm(db, 'Settlement film', 100000);
+    const receipt = {
+      supplierId: null, receivedOn: '2024-06-01', reference: 'SYNTHETIC-PURCHASE', note: '',
+      lines: [{ materialId, widthMm: 1000, quantityBase: 1000, rollCount: 1, costCentavos: 100000 }],
+    };
+    const { id } = recordReceipt(db, { ...receipt, requestId: randomUUID(), source: 'purchase' });
+    const opening = recordReceipt(db, { ...receipt, requestId: randomUUID(), source: 'opening' }).id;
+    const path = '/finances/purchases/' + id;
+    const pay = path + '/payments';
+    const read = async () => await (await call(path)).json() as PurchaseAccount;
+    const dates = '?from=2024-06-01&to=2024-06-30';
+    expect((await api(path)).status).toBe(401);
+    expect((await api('/finances/reports')).status).toBe(401);
+    expect((await call('/finances/purchases/' + opening)).status).toBe(404);
+    expect(await read()).toMatchObject({ dueCentavos: 100000, netPaidCentavos: 0, payments: [] });
+    expect(await (await call('/finances/cash' + dates)).json()).toMatchObject({ total: 0 });
+
+    const input = {
+      requestId: randomUUID(), amountCentavos: 70000, occurredOn: '2024-06-03', method: 'bank', reference: 'SYNTHETIC-BANK', note: '',
+    };
+    expect((await post(pay, { ...input, amountCentavos: 100001 })).status).toBe(409);
+    const writes = await Promise.all([post(pay, input), post(pay, input)]);
+    expect(writes.map((result) => result.status).sort()).toEqual([200, 201]);
+    const { id: paymentId } = await writes[0]!.json() as { id: number };
+    const refundPath = pay + '/' + paymentId + '/refunds';
+    const refund = {
+      requestId: randomUUID(), amountCentavos: 18000, occurredOn: '2024-06-04', method: 'bank', reference: '', reason: 'Synthetic refund',
+    };
+    expect((await post(refundPath, { ...refund, occurredOn: '2024-06-02' })).status).toBe(400);
+    expect((await post(refundPath, { ...refund, amountCentavos: 70001 })).status).toBe(409);
+    expect((await post(refundPath, refund)).status).toBe(201);
+    expect((await post(refundPath, refund)).status).toBe(200);
+    expect(await read()).toMatchObject({ netPaidCentavos: 52000, dueCentavos: 48000, payments: [{ refundableCentavos: 52000 }] });
+
+    const ledger = await (await call('/finances/cash' + dates)).json() as CatalogPage<CashEntry> & { summary: CashTotals };
+    expect(ledger).toMatchObject({
+      items: [{ kind: 'purchaseRefund', purchaseId: id, amountCentavos: 18000 }, { kind: 'purchasePayment', purchaseId: id, amountCentavos: -70000 }],
+      summary: { supplierPaidCentavos: 70000, supplierRefundedCentavos: 18000, netCentavos: -52000 },
+    });
+    const report = await (await call('/finances/reports' + dates)).json() as FinancialReport;
+    expect(report.cash).toEqual(ledger.summary);
+    expect(report.operating).toMatchObject({ salesCentavos: 0, materialCentavos: 0, expensesCentavos: 0, netCentavos: 0 });
+    expect(() => sqlite.prepare('UPDATE supplier_payments SET amount_centavos = 1').run()).toThrow(/immutable/);
+    expect(() => sqlite.prepare('DELETE FROM supplier_refunds').run()).toThrow(/immutable/);
+    expect(() => db.insert(supplierPayments).values({
+      purchaseId: id, amountCentavos: 48001, occurredOn: '2024-06-04', method: 'cash', reference: '', note: '', postedAt: Date.now(),
+    }).run()).toThrow(/exceeds/);
+    expect(db.select().from(supplierRefunds).all()).toHaveLength(1);
+  }, 20000);
+
+  it('reconciles dated completions, reversals, profitability, stock valuation, receivables and issued versions', async () => {
+    const { call, post } = await financeApi();
+    const { db } = connection;
+    const clock = vi.spyOn(Date, 'now');
+    const at = (value: string) => clock.mockReturnValue(Date.parse(value));
+    let id: number;
+    try {
+      at('2024-05-31T16:00:00Z');
+      const films = [reportingFilm(db, 'Reporting ceramic', 10000), reportingFilm(db, 'Reporting dyed', 20000)];
+      recordReceipt(db, {
+        requestId: randomUUID(), source: 'purchase', supplierId: null, reference: '', receivedOn: '2024-05-31', note: 'Synthetic stock',
+        lines: films.map((materialId, index) => ({ materialId, widthMm: 1000, quantityBase: 1000, rollCount: 1, costCentavos: (index + 1) * 10000 })),
+      });
+      const [first, second] = db.select().from(inventoryLots).orderBy(inventoryLots.id).all();
+      const { id: makeId } = db.insert(vehicleMakes).values({ name: 'Reporting Motors' }).returning().get();
+      const { id: modelId } = db.insert(vehicleModels).values({ name: 'Roundtrip', makeId }).returning().get();
+      const { id: templateId } = saveVariant(db, {
+        modelId, name: '', generation: '', body: 'sedan', yearFrom: 2024, yearTo: 2024, imageUrl: '', notes: '', windows: [],
+      });
+      const customer = db.insert(customers).values({ name: 'Synthetic reporting customer', email: '', phone: '', address: '', notes: '' })
+        .returning().get();
+      const rate = db.insert(laborRates).values({ name: 'Synthetic hourly rate', hourlyCentavos: 6000 }).returning().get();
+      const offers = [10000, 20000].map((value, index) => saveServicePackage(db, {
+        name: 'Reporting service ' + (index + 1), description: '', coverage: 'none', positions: [], includeOptional: false, filmId: null,
+        wasteBasisPoints: 0, allowRotation: false, consumables: [], laborRateId: index ? null : rate.id, laborMinutes: index ? 0 : 30,
+        equipmentCentavos: index ? 0 : 1000, additionalCentavos: 0, overhead: { type: 'fixed', value: index ? 2000 : 0 },
+        rule: { method: 'manual', value }, vehicleRates: [],
+      }).id);
+      const input: QuotationInput = {
+        customerId: customer.id, customerVehicleId: null, templateId, shopName: 'Synthetic shop', shopContact: '',
+        validUntil: '2024-12-31', terms: 'Test terms', warranty: 'Test warranty',
+        lines: offers.map((packageId) => ({ packageId, discount: { type: 'percent', value: 0 } })),
+      };
+      const issue = (quotationId: number, revision = 1) => issueQuotation(db, quotationId, revision, estimateQuotation(db, input).token);
+      const quoteId = saveQuotation(db, input).id;
+      issue(quoteId);
+      decideQuotation(db, quoteId, { revision: 2, version: 1, outcome: 'approved', reference: '' });
+      id = convertQuotation(db, quoteId).id;
+      recordPayment(db, id, { requestId: randomUUID(), kind: 'deposit', amountCentavos: 5000,
+        occurredOn: '2024-06-01', method: 'cash', reference: '', note: '' });
+      const reissued = saveQuotation(db, input).id;
+      issue(reissued);
+      decideQuotation(db, reissued, { revision: 2, version: 1, outcome: 'declined', reference: '' });
+      const pending = saveQuotation(db, input).id;
+      issue(pending);
+
+      at('2024-06-02T16:00:00Z');
+      changeJob(db, id, { revision: 1, action: 'start' });
+      completeJob(db, id, {
+        requestId: randomUUID(), revision: 2, note: '',
+        usage: [
+          { kind: 'roll', id: first!.id, quantityBase: 400, offcut: { widthMm: 500, lengthMm: 200 } },
+          { kind: 'roll', id: second!.id, quantityBase: 300, offcut: null },
+        ],
+        labor: offers.map((serviceId, index) => ({ serviceId, minutes: index ? 0 : 30 })),
+      });
+
+      at('2024-06-03T16:00:00Z');
+      recordPayment(db, id, { requestId: randomUUID(), kind: 'payment', amountCentavos: 10000,
+        occurredOn: '2024-06-04', method: 'bank', reference: '', note: '' });
+      reverseJob(db, id, { requestId: randomUUID(), revision: 3, reason: 'Synthetic job correction' });
+      reviseQuotation(db, reissued, 3);
+      issue(reissued, 4);
+      decideQuotation(db, reissued, { revision: 5, version: 2, outcome: 'approved', reference: '' });
+      const loss = { lotId: second!.id, remnantId: null, remnant: null, quantityBase: 50, note: 'Synthetic loss' };
+      const damage = recordOutgoing(db, { ...loss, requestId: randomUUID(), reason: 'damaged' }).id;
+      reverseMovement(db, { requestId: randomUUID(), movementId: damage, note: 'Synthetic damage correction' });
+      recordOutgoing(db, { ...loss, requestId: randomUUID(), reason: 'waste' });
+    } finally {
+      clock.mockRestore();
+    }
+
+    const category = db.select().from(expenseCategories).get()!;
+    const expense = await post('/finances/expenses', {
+      requestId: randomUUID(), categoryId: category.id, description: 'Synthetic operating costs', payee: '',
+      amountCentavos: 2000, occurredOn: '2024-06-03', method: 'cash', reference: '', note: '',
+    });
+    expect(expense.status).toBe(201);
+    const { id: expenseId } = await expense.json() as { id: number };
+    expect((await post('/finances/expenses/' + expenseId + '/reversal', {
+      requestId: randomUUID(), occurredOn: '2024-06-04', reason: 'Synthetic operating cost correction',
+    })).status).toBe(201);
+
+    const get = async (from: string, to: string, period = 'day') => {
+      const response = await call('/finances/reports?from=' + from + '&to=' + to + '&period=' + period);
+      const body = await response.json() as FinancialReport;
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      return body;
+    };
+    const june = await get('2024-06-01', '2024-06-03');
+    expect(june.operating).toEqual({
+      salesCentavos: 30000, materialCentavos: 9000, laborCentavos: 3000, grossCentavos: 18000,
+      expensesCentavos: 2000, lossesCentavos: 0, netCentavos: 16000,
+    });
+    expect(june.sales).toEqual([{ date: '2024-06-03', completed: 1, reversed: 0, salesCentavos: 30000, directCostCentavos: 12000 }]);
+    expect(june.profitability.services).toMatchObject([
+      { label: 'Reporting service 2', salesCentavos: 20000, costCentavos: 8000 },
+      { label: 'Reporting service 1', salesCentavos: 10000, costCentavos: 7000 },
+    ]);
+    expect(june.profitability.vehicleBodies).toMatchObject([{ label: 'Sedan', salesCentavos: 30000, costCentavos: 15000 }]);
+    expect(june.profitability.films).toMatchObject([
+      { label: 'Reporting dyed', salesCentavos: 20000, costCentavos: 10000 },
+      { label: 'Reporting ceramic', salesCentavos: 10000, costCentavos: 5000 },
+    ]);
+    expect(june.inventory).toMatchObject([
+      { quantityBase: 600, remnantCount: 1, valueCentavos: 7000, purchasedCentavos: 10000, usedCentavos: 3000 },
+      { quantityBase: 700, remnantCount: 0, valueCentavos: 14000, purchasedCentavos: 20000, usedCentavos: 6000 },
+    ]);
+    expect(june.receivables).toMatchObject([{ jobId: id, completedOn: '2024-06-03', paidCentavos: 5000, dueCentavos: 25000 }]);
+    expect(june.quotations).toEqual({ issued: 3, approved: 1, declined: 1, pending: 1, approvalBasisPoints: 3333 });
+    expect(june.cash.netCentavos).toBe(3000);
+    expect((await get('2024-06-02', '2024-06-02')).sales).toEqual([]);
+    expect((await get('2024-06-04', '2024-06-04', 'week')).sales).toMatchObject([
+      { date: '2024-06-03', completed: 0, reversed: 1, salesCentavos: -30000, directCostCentavos: -12000 },
+    ]);
+    const reversed = await get('2024-06-04', '2024-06-04');
+    expect(reversed.operating).toMatchObject({ salesCentavos: -30000, expensesCentavos: -2000, lossesCentavos: 1000, netCentavos: -17000 });
+    expect(reversed.inventory).toMatchObject([
+      { quantityBase: 1000, remnantCount: 0, valueCentavos: 10000, usedCentavos: -3000 },
+      { quantityBase: 950, remnantCount: 0, valueCentavos: 19000, usedCentavos: -6000, damagedCentavos: 0, wasteCentavos: 1000 },
+    ]);
+    expect(reversed.receivables).toEqual([]);
+    expect((await get('2024-06-01', '2024-06-04', 'month')).quotations).toMatchObject({ issued: 3, approved: 2, declined: 0 });
+    expect((await get('2024-06-01', '2024-06-04', 'year')).sales).toEqual([
+      { date: '2024-01-01', completed: 1, reversed: 1, salesCentavos: 0, directCostCentavos: 0 },
+    ]);
+    expect((await call('/finances/reports?from=2024-06-05&to=2024-06-01')).status).toBe(400);
   }, 20000);
 });

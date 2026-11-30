@@ -137,7 +137,7 @@ a.nav-item:hover { background: #304941; }
 .period {
   @apply inline-flex shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm text-muted;
 }
-.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+.metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .card { @apply rounded-xl border border-line bg-white; }
 .metric { padding: 17px 18px; }
 .icon-tile {
@@ -429,6 +429,23 @@ button:disabled { cursor: progress; opacity: .7; }
   .customer-profile-details { grid-template-columns: minmax(0, 1fr); }
 }
 
+.dashboard-service-panel { @apply mt-4; }
+.report-workspace, .report-chart { min-width: 0; }
+.report-filter { @apply flex flex-wrap items-end gap-3 p-4; }
+.report-filter .catalog-field { @apply flex-1; min-width: min(9rem, 100%); }
+.report-filter-error { @apply w-full; }
+.report-tabs button {
+  @apply rounded-lg px-3 py-2 text-sm font-semibold text-muted;
+  white-space: nowrap;
+}
+.report-tabs button:hover { @apply bg-emerald-50 text-accent; }
+.report-tabs button[aria-pressed="true"] { @apply bg-emerald-100 text-accent; }
+.report-panels { @apply grid gap-4; min-width: 0; }
+.report-panel { min-width: 0; }
+.report-panel-body { @apply px-4 pt-2 pb-4; }
+.report-panel-body .finance-metrics { margin-bottom: 0; }
+.report-chart-empty { @apply rounded-lg bg-slate-50 px-4 py-10 text-center text-sm text-muted; }
+.report-refunds { @apply grid gap-2; }
 .finance-metrics { @apply mb-4 grid gap-3; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
 .finance-metric { @apply px-4 py-3; min-width: 0; }
 .finance-metric dt, .finance-meta, .finance-form-hint { @apply text-sm text-muted; }

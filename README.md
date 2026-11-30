@@ -67,7 +67,15 @@ Use **Cancel job order** to release an open job’s reservations. Use **Reverse 
 
 Open a job’s **Payments** page from the job or choose it under **Finances → Job balances**. Record the deposit or installment with its receipt date, payment method and reference. The account shows the approved total, receipts, refunds and the remaining balance. Use **Record refund** on the original payment to record a partial or full refund. Cancelled and reversed jobs show any net amount still held as a refund due.
 
-In **Finances → Expenses**, record paid operating costs. Add or rename categories under **Categories**. Use **Reverse** on a posted expense and enter its correction date and reason. **Cash activity** shows customer receipts and refunds, operating expenses and reversals within the chosen date range. Keep material purchases in **Inventory**.
+In **Finances → Expenses**, record paid operating costs. Add or rename categories under **Categories**. Use **Reverse** on a posted expense and enter its correction date and reason. **Cash activity** shows customer and supplier transactions, operating expenses and reversals within the chosen dates.
+
+Open **Inventory → Receipts → Supplier payments** to record each amount actually paid or refunded for a stock purchase. Use the supplier transaction date, method and reference. A stock receipt records inventory, and its supplier settlements record cash movement.
+
+## Review financial reports
+
+Open **Reports**, set the inclusive business date range and choose daily, weekly, monthly or annual sales grouping. The overview shows profit and loss, sales and direct costs, and recorded cash flow. Use **Profitability** for service, vehicle and film performance. Use **Inventory**, **Expenses**, **Receivables**, and **Quotations** to inspect their underlying totals.
+
+Sales and actual material and labor costs follow completed jobs and dated reversals. Enter paid operating expenses separately from costs already posted on jobs. Inventory value and completed-job receivables are snapshots through the selected end date. The dashboard shows month-to-date performance and current stock alerts.
 
 ## Local configuration
 

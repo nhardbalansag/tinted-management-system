@@ -68,7 +68,10 @@ export function useQuotationAction(id: number, onSuccess?: () => void) {
       request(base + '/' + id + '/' + action, { method: 'POST', body: JSON.stringify(input) }),
     gcTime: 0,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: quotationKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: quotationKey }),
+        queryClient.invalidateQueries({ queryKey: ['finances', 'reports'] }),
+      ]);
       onSuccess?.();
     },
   });

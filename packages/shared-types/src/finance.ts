@@ -6,6 +6,7 @@ export const paymentMethods = {
 export const paymentKinds = { deposit: 'Deposit', payment: 'Payment' } as const;
 export const cashEntryKinds = {
   payment: 'Customer receipt', refund: 'Customer refund', expense: 'Operating expense', expenseReversal: 'Expense reversal',
+  purchasePayment: 'Supplier payment', purchaseRefund: 'Supplier refund',
 } as const;
 
 export type PaymentMethod = keyof typeof paymentMethods;
@@ -18,6 +19,21 @@ export interface CashRecordInput {
   occurredOn: string;
   method: PaymentMethod;
   reference: string;
+}
+
+export interface SupplierPaymentInput extends CashRecordInput {
+  note: string;
+}
+
+export interface PurchaseAccount {
+  id: number;
+  supplier: string | null;
+  reference: string;
+  receivedOn: string;
+  totalCentavos: number;
+  netPaidCentavos: number;
+  dueCentavos: number;
+  payments: (Omit<JobPayment, 'kind'>)[];
 }
 
 export interface PaymentInput extends CashRecordInput {
@@ -94,6 +110,7 @@ export interface CashEntry {
   title: string;
   account: string;
   jobId: number | null;
+  purchaseId: number | null;
   amountCentavos: number;
   occurredOn: string;
   method: PaymentMethod;
@@ -105,5 +122,7 @@ export interface CashTotals {
   refundedCentavos: number;
   expenseCentavos: number;
   reversedExpenseCentavos: number;
+  supplierPaidCentavos: number;
+  supplierRefundedCentavos: number;
   netCentavos: number;
 }
