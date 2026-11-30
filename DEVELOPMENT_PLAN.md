@@ -68,6 +68,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM6.3 | Service history | Record past services with a date, optional customer vehicle, reference and notes. Show the most recent entries first and filter by vehicle. Scope history to the customer and require an owner session. |
 | TM6.4 | Verification | Verify migration and replay, the protected API, desktop and narrow browser workflows, lint, type checks, tests and production build. |
 
+## TM7 · Quotations
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM7.1 | Drafts and migration | Upgrade TM6 while retaining existing data. Create searchable drafts for a customer and optional vehicle. Quote multiple packages with individual discounts and refresh totals from current costs. |
+| TM7.2 | Issue, revision and approval | Require current pricing, a shop name, validity, terms and warranty when issuing. Freeze price, inputs, costs and stock plans. Keep previous versions and decisions. Lock the version the customer approves. |
+| TM7.3 | PDF downloads | The customer copy shows scope, warranty, prices, terms, validity and an acceptance line. The owner copy also shows costs, profit, suppliers, film cut dimensions and stock at issue. Both use the selected issued version. |
+| TM7.4 | Verification | Verify migration replay, authenticated access, unchanged inventory, stable historical exports, desktop and narrow browser workflows, PDF layout, lint, types, tests and build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

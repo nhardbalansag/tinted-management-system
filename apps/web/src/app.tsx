@@ -14,6 +14,8 @@ import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
+const QuotationsPage = lazy(() => import('./features/quotations/quotation-pages.js').then((module) => ({ default: module.QuotationsPage })));
+const QuotationPage = lazy(() => import('./features/quotations/quotation-pages.js').then((module) => ({ default: module.QuotationPage })));
 const CustomersPage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomersPage })));
 const CustomerProfilePage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomerProfilePage })));
 const CalculatorPage = lazy(() => import('./features/calculator/calculator-page.js').then((module) => ({ default: module.CalculatorPage })));
@@ -87,6 +89,14 @@ export function App() {
         <Route path="customers/:id" element={(
           <Suspense fallback={<p className="catalog-empty" role="status">Loading customer…</p>}><CustomerProfilePage /></Suspense>
         )} />
+        <Route path="quotations" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading quotations…</p>}><QuotationsPage /></Suspense>
+        )} />
+        {['quotations/new', 'quotations/:id', 'quotations/:id/versions/:version'].map((path) => (
+          <Route key={path} path={path} element={(
+            <Suspense fallback={<p className="catalog-empty" role="status">Loading quotation…</p>}><QuotationPage /></Suspense>
+          )} />
+        ))}
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -10,7 +10,8 @@ import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   ActualCalculation, CalculatorOptions, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
   InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
-  Material, MaterialInput, PlannedCalculation, ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
+  Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
+  ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
   SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
@@ -20,11 +21,12 @@ import type { DatabaseConnection } from '../apps/api/src/database/connection.js'
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
   customers, customerServiceHistory, customerVehicles, inventoryLots, materialCategories, materials, pricingDefaults, purchases,
-  servicePackages, sessions, settings, stockMovements,
+  laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements, suppliers,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
 import { recordReceipt } from '../apps/api/src/inventory/service.js';
+import { saveServicePackage } from '../apps/api/src/services/service.js';
 import { getVariant, saveVariant } from '../apps/api/src/vehicles/service.js';
 
 const origin = 'http://127.0.0.1:5173';
@@ -93,7 +95,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 6 });
+    expect(migrations).toEqual({ count: 7 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -903,4 +905,182 @@ describe('customer profiles and service history', () => {
     expect(connection.db.select().from(customerServiceHistory).all()).toHaveLength(3);
     expect(connection.db.select().from(customerVehicles).all()).toHaveLength(3);
   }, 15000);
+});
+
+describe('quotation snapshots and approvals', () => {
+  it('upgrades a TM6 database with its customers intact', () => {
+    const baseline = join(directory.path, 'tm6-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 6) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const previous = openDatabase(join(directory.path, 'tm7-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      previous.db.insert(customers).values({ name: 'Existing profile', phone: '', email: '', address: '', notes: '' }).run();
+      previous.db.update(pricingDefaults).set({ value: 3500 }).run();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.db.select().from(customers).get()).toMatchObject({ name: 'Existing profile' });
+      expect(previous.db.select().from(pricingDefaults).get()).toMatchObject({ value: 3500 });
+      expect(previous.db.select().from(quotations).all()).toEqual([]);
+      expect(previous.db.select().from(quotationVersions).all()).toEqual([]);
+    } finally {
+      previous.sqlite.close();
+    }
+  });
+
+  it('prices multiple services, issues immutable versions, and locks the version approved by the customer', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/quotations')).status).toBe(401);
+    expect((await api('/quotations/1/versions/1/pdf/customer')).status).toBe(401);
+    expect((await api('/quotations/1/versions/1/pdf/owner')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object) => api(path, {
+      method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const { db, sqlite } = connection;
+    const supplier = db.insert(suppliers).values({ name: 'Private Supplier Fixture', contactName: '', email: '', phone: '', notes: '' })
+      .returning({ id: suppliers.id }).get();
+    const film = db.insert(materials).values({
+      code: 'QUOTE-FILM', name: 'Ceramic reference film', categoryId: 1, brand: '', kind: 'film', stockUnit: 'mm', purchaseUnit: 'roll',
+      supplierId: supplier.id, purchaseQuantityBase: 10000, purchaseCostCentavos: 150000, filmType: 'ceramic', rollWidthMm: 1000, vltBasisPoints: 2000,
+    }).returning({ id: materials.id }).get();
+    const solution = db.insert(materials).values({
+      code: 'QUOTE-SUPPLY', name: 'Application solution', categoryId: 2, brand: '', kind: 'supply', stockUnit: 'ml', purchaseUnit: 'l',
+      purchaseQuantityBase: 1000, purchaseCostCentavos: 15000,
+    }).returning({ id: materials.id }).get();
+    recordReceipt(db, {
+      requestId: randomUUID(), source: 'opening', supplierId: null, reference: '', note: 'Quotation stock fixture', receivedOn: '2024-01-01',
+      lines: [
+        { materialId: film.id, widthMm: 1000, quantityBase: 10000, rollCount: 1, costCentavos: 155000 },
+        { materialId: solution.id, widthMm: null, quantityBase: 1500, rollCount: 1, costCentavos: 22000 },
+      ],
+    });
+    const balancesBefore = db.select().from(inventoryLots).all();
+    const movementsBefore = db.select().from(stockMovements).all();
+    const make = db.insert(vehicleMakes).values({ name: 'Quote Motors' }).returning({ id: vehicleMakes.id }).get();
+    const model = db.insert(vehicleModels).values({ name: 'Touring', makeId: make.id }).returning({ id: vehicleModels.id }).get();
+    const { id: templateId } = saveVariant(db, {
+      modelId: model.id, name: '', generation: '', body: 'sedan', yearFrom: 2026, yearTo: 2026, imageUrl: '', notes: '',
+      windows: [{ id: null, name: 'Side panes', position: 'frontSide', widthMm: 1000, heightMm: 1000, quantity: 10,
+        allowanceMm: 0, optional: false, filmId: film.id, vltBasisPoints: 2000 }],
+    });
+    const contact = { phone: '', email: '', address: '', notes: 'Private customer notes' };
+    const customer = db.insert(customers).values({ name: 'Peña Test Driver', ...contact }).returning({ id: customers.id }).get();
+    const other = db.insert(customers).values({ name: 'Another fixture', ...contact }).returning({ id: customers.id }).get();
+    const vehicle = db.insert(customerVehicles).values({
+      customerId: customer.id, make: 'Quote Motors', model: 'Touring', year: 2026, plate: 'QT401', variantId: templateId, color: '', notes: '',
+    }).returning({ id: customerVehicles.id }).get();
+    const rate = db.insert(laborRates).values({ name: 'Synthetic installer', hourlyCentavos: 30000 }).returning({ id: laborRates.id }).get();
+    db.update(pricingDefaults).set({ value: 5000 }).run();
+    const full: ServiceInput = {
+      name: 'Full ceramic tint', description: 'Private service notes', coverage: 'all', positions: [], includeOptional: false,
+      filmId: null, wasteBasisPoints: 0, allowRotation: false, consumables: [{ materialId: solution.id, quantityBase: 1000 }],
+      laborRateId: rate.id, laborMinutes: 120, equipmentCentavos: 0, additionalCentavos: 0,
+      overhead: { type: 'fixed', value: 15000 }, rule: null, vehicleRates: [],
+    };
+    const fullId = saveServicePackage(db, full).id;
+    const detailId = saveServicePackage(db, {
+      ...full, name: 'Glass preparation', coverage: 'none', laborRateId: null, laborMinutes: 0,
+      overhead: { type: 'fixed', value: 0 }, rule: { method: 'manual', value: 50000 },
+    }).id;
+
+    const input: QuotationInput = {
+      customerId: customer.id, customerVehicleId: vehicle.id, templateId: null,
+      shopName: 'Quotation Fixture Tint', shopContact: 'shop@example.test', validUntil: '2099-12-31',
+      terms: 'Payment is due after installation.', warranty: 'One year for workmanship.',
+      lines: [{ packageId: fullId, discount: { type: 'percent', value: 1000 } }, { packageId: detailId, discount: { type: 'fixed', value: 10000 } }],
+    };
+    const preview = async (draft = input) => {
+      const response = await call('/quotations/preview', 'POST', draft);
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      return body as QuotationEstimate;
+    };
+    expect((await call('/quotations/preview', 'POST', { ...input, customerId: other.id })).status).toBe(400);
+    expect((await call('/quotations/preview', 'POST', { ...input, lines: [input.lines[0], input.lines[0]] })).status).toBe(400);
+    const first = await preview();
+    expect(first.snapshot).toMatchObject({
+      templateId, customerVehicleId: vehicle.id,
+      totals: { listCentavos: 410000, discountCentavos: 46000, sellingCentavos: 364000, costCentavos: 255000,
+        profitCentavos: 109000, stockMaterialCentavos: null },
+    });
+    expect(first.snapshot.lines[0]?.estimate.cost.totalCentavos).toBe(240000);
+    expect(first.snapshot.lines[0]?.plan.films[0]?.plans[0]?.drawLengthMm).toBe(10000);
+    expect(first.snapshot.lines[0]?.materials).toContainEqual(expect.objectContaining({ supplier: 'Private Supplier Fixture' }));
+    expect(first.snapshot.lines[1]?.plan.supplies[0]).toMatchObject({ availableBase: 500, stockCostCentavos: null });
+
+    const draftResponse = await call('/quotations', 'POST', { ...input, warranty: '' });
+    expect(draftResponse.status).toBe(201);
+    const { id } = await draftResponse.json() as { id: number };
+    const path = '/quotations/' + id;
+    const read = async () => (await (await call(path)).json()) as QuotationDetail;
+    expect((await call(path + '/versions/1/pdf/customer')).status).toBe(404);
+    expect((await call(path + '/issue', 'POST', { revision: 1, token: first.token })).status).toBe(400);
+    expect((await call(path, 'PUT', { ...input, revision: 1 })).status).toBe(200);
+    expect((await call(path, 'PUT', { ...input, revision: 1 })).status).toBe(409);
+
+    sqlite.prepare('UPDATE materials SET purchase_cost_centavos = ? WHERE id = ?').run(160000, film.id);
+    expect((await call(path + '/issue', 'POST', { revision: 2, token: first.token })).status).toBe(409);
+    sqlite.prepare('UPDATE materials SET purchase_cost_centavos = ? WHERE id = ?').run(150000, film.id);
+    const issued = await call(path + '/issue', 'POST', { revision: 2, token: first.token });
+    expect(issued.status).toBe(201);
+    const { number } = await issued.json() as { number: string };
+    expect(number).toMatch(/^QT-\d{4}-\d{4,}$/);
+    expect((await call(path + '/issue', 'POST', { revision: 2, token: first.token })).status).toBe(409);
+    expect((await read())).toMatchObject({ status: 'issued', latestVersion: 1, revision: 3 });
+    expect((await call(path, 'PUT', { ...input, revision: 3 })).status).toBe(409);
+    expect(() => sqlite.prepare('UPDATE quotation_versions SET selling_centavos = 1 WHERE quotation_id = ?').run(id)).toThrow(/immutable/i);
+
+    const pdf = async (version: number, audience: 'customer' | 'owner') => {
+      const response = await call(path + '/versions/' + version + '/pdf/' + audience);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('application/pdf');
+      expect(response.headers.get('content-disposition')).toContain(number + '-v' + version + '-' + audience + '.pdf');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const document = Buffer.from(await response.arrayBuffer());
+      expect(document.subarray(0, 5).toString()).toBe('%PDF-');
+      return document;
+    };
+    const originalCustomer = await pdf(1, 'customer');
+    const originalOwner = await pdf(1, 'owner');
+    expect(originalOwner.equals(originalCustomer)).toBe(false);
+
+    expect((await call(path + '/decision/declined', 'POST', { revision: 3, version: 1, reference: 'Requested a revision' })).status).toBe(204);
+    expect((await call(path + '/revise', 'POST', { revision: 4 })).status).toBe(204);
+    expect((await call(path, 'PUT', { ...input, customerVehicleId: null, customerId: other.id, revision: 5 })).status).toBe(409);
+    sqlite.prepare('UPDATE materials SET purchase_cost_centavos = ? WHERE id = ?').run(180000, film.id);
+    sqlite.prepare('UPDATE customers SET name = ? WHERE id = ?').run('Updated Test Driver', customer.id);
+    const next = await preview();
+    expect(next.snapshot.totals.sellingCentavos).toBe(404500);
+    expect((await call(path + '/issue', 'POST', { revision: 5, token: next.token })).status).toBe(201);
+    const oldVersion = await (await call(path + '/versions/1')).json() as QuotationVersion;
+    expect(oldVersion).toMatchObject({ number, version: 1, sellingCentavos: 364000, decision: { outcome: 'declined' },
+      snapshot: { customer: { name: 'Peña Test Driver' } } });
+    expect((await pdf(1, 'customer')).equals(originalCustomer)).toBe(true);
+    expect((await pdf(1, 'owner')).equals(originalOwner)).toBe(true);
+    expect((await call(path + '/decision/approved', 'POST', { revision: 6, version: 1, reference: '' })).status).toBe(409);
+    expect((await call(path + '/decision/approved', 'POST', { revision: 6, version: 2, reference: 'Signed test copy' })).status).toBe(204);
+    expect(await read()).toMatchObject({ status: 'approved', latestVersion: 2, revision: 7, versions: [
+      { version: 2, decision: { outcome: 'approved', reference: 'Signed test copy' } },
+      { version: 1, decision: { outcome: 'declined' } },
+    ] });
+    expect((await call(path + '/revise', 'POST', { revision: 7 })).status).toBe(409);
+    expect(await (await call('/quotations?q=' + number + '&status=approved')).json()).toMatchObject({
+      total: 1, items: [{ id, status: 'approved', sellingCentavos: 404500 }],
+    });
+    expect(db.select().from(inventoryLots).all()).toEqual(balancesBefore);
+    expect(db.select().from(stockMovements).all()).toEqual(movementsBefore);
+
+    await stopApi();
+    connection.sqlite.close();
+    connection = openDatabase(databasePath);
+    expect(connection.db.select().from(quotationVersions).all()).toHaveLength(2);
+  }, 20000);
 });

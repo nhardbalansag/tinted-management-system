@@ -24,7 +24,13 @@ Each piece keeps its measured orientation unless rotation is enabled. The shelf 
 
 Roll draw uses the difference in the lot’s carrying value before and after the estimated length. A selected remnant uses its full carrying value. Consumables draw from the oldest available receipt first, with the lot number breaking ties. A plan with an unplaced piece or a supply shortage has an incomplete stock cost. Calculations leave the stock ledger intact.
 
-Draft quotes use current prices and requirements. Issued versions preserve prices, costs and calculation inputs. A customer quotation includes customer-facing prices, coverage, terms and warranty. The owner version includes internal costs, supplier and profit information.
+Draft quotations use current package prices, measurements, costs and stock. Each package appears once per quotation, with a percentage or fixed discount. The draft adds rounded package prices and discounts to calculate the total payable in PHP. Enter the shop's terms, warranty and validity before issuing.
+
+The estimate draws each package against the stock left after the earlier packages, in the order shown. This is an estimate for the quotation. Inventory balances and reservations are unaffected. Issue recalculates the draft and asks the owner to review it again if pricing, stock or requirements changed since preview.
+
+Issued versions freeze the customer and vehicle label, service scope, pricing inputs, costs, material details, and stock plan. The customer PDF uses the offer fields and public totals. The owner PDF includes internal costs, profit, supplier names and film cut dimensions. The same quotation number is retained across revisions, and each PDF identifies its version.
+
+Validity is inclusive in Asia/Manila. An owner can record acceptance of the latest issued, unexpired version. The approval freezes the quotation for later job-order conversion. A decline remains in the history when the quotation is revised.
 
 Service pricing uses current catalog replacement costs for film and consumables. Stock-based material cost is shown separately when the planned stock can cover the package. Labor costs use the chosen hourly rate and minutes. Fixed overhead uses the entered amount. Percentage overhead applies to direct costs including film, supplies, labor, equipment, and additional costs.
 

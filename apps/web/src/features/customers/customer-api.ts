@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CustomerInput, CustomerServiceInput, CustomerVehicleInput } from '@tint/shared-types';
 import { catalogIdSchema, catalogPageSchema, customerProfileSchema, customerServiceEntrySchema, customerSummarySchema } from '@tint/validation';
 import { request } from '../../lib/api.js';
@@ -7,14 +7,14 @@ import { catalogResource } from '../materials/catalog-api.js';
 const customerKey = ['customers'] as const;
 const historyPage = catalogPageSchema(customerServiceEntrySchema);
 const profilePath = (id: number) => '/customers/' + id;
-const profileKey = (id: number) => [...customerKey, 'profile', id] as const;
+const profileKey = (id: number | undefined) => [...customerKey, 'profile', id] as const;
 const historyKey = (id: number) => [...customerKey, 'history', id] as const;
 export const customerResource = catalogResource('/customers', customerSummarySchema, customerKey);
 
-export function useCustomer(id: number) {
+export function useCustomer(id: number | undefined) {
   return useQuery({
     queryKey: profileKey(id),
-    queryFn: async ({ signal }) => customerProfileSchema.parse(await request(profilePath(id), { signal })),
+    queryFn: id === undefined ? skipToken : async ({ signal }) => customerProfileSchema.parse(await request(profilePath(id), { signal })),
     retry: false,
   });
 }

@@ -103,8 +103,18 @@ The shop starts with 0% markup, a ₱0 minimum profit, a 100% discount warning t
 
 The service history accepts manually recorded past installations and inspections. Quotations, job orders and payments follow in later phases. The production build retained two upstream Zod annotation warnings.
 
+## TM7 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM7.1 Drafts and migration | PASS | Upgraded and replayed a TM6 database while preserving its customers and pricing defaults. Browser and API checks priced a two-service draft at ₱3,640.00 after ₱460.00 in discounts. The estimate reported a supply shortage after the first service used part of the same lot. Stock balances and the ledger stayed as recorded. |
+| TM7.2 Issue, revision and approval | PASS | API tests rejected stale drafts and price previews, protected issued rows, and kept earlier decisions. The browser issued version 1, revised and issued version 2 at ₱3,690.00, reopened version 1 at its original price, and recorded approval of version 2. Approval survived reload. |
+| TM7.3 PDF downloads | PASS | The authenticated routes delivered two PDF exports for the selected version. Automated tests compared the original exports byte for byte after revision. Text extraction and rendered-page inspection confirmed the customer copy showed the offer and acceptance and excluded supplier, purchase cost, profit and other internal details. The owner copy showed those details, cut dimensions and stock coverage. |
+| TM7.4 Verification | PASS | Lint, type checks, all 31 tests and the production build passed. Drizzle regeneration reported no schema changes and npm audit reported zero known vulnerabilities. The compiled app served the quotation route. Desktop and 390 px browser checks covered the draft, issue, revision, approval and search. |
+
+Quotation approval records a decision received outside the app. Job-order creation follows in TM8. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM7 Quotations
 - [ ] TM8 Job orders
 - [ ] TM9 Payments and expenses
 - [ ] TM10 Financial reporting

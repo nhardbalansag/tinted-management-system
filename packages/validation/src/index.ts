@@ -24,3 +24,5 @@ export * from './calculator.js';
 export * from './services.js';
 
 export * from './customers.js';
+
+export * from './quotations.js';

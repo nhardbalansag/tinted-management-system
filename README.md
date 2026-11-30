@@ -45,7 +45,15 @@ The preview uses current catalog material costs. Inventory availability appears 
 
 In **Customers**, add a profile and any available contact details. Search the directory by customer name, phone, email, vehicle make and model, or plate. Open a profile to edit its contact details or add vehicles. Enter the vehicle details directly or choose an existing measurement template.
 
-Use **Record past service** on the profile to log a completed installation or inspection. Enter the date and service performed, and add the vehicle, reference number and notes when available. The history shows the most recent records first and can be filtered by vehicle. Quotations, job orders and payments are introduced in later phases.
+Use **Record past service** on the profile to log a completed installation or inspection. Enter the date and service performed, and add the vehicle, reference number and notes when available. The history shows the most recent records first and can be filtered by vehicle. Use **Quotations** to prepare and issue offers for the customer.
+
+## Issue quotations
+
+In **Quotations**, choose a customer, select the customer's vehicle or a measurement template, and add the service packages. Enter any percentage or fixed discount for each service. The pricing preview uses current package costs and shows whether the services can share the available stock.
+
+Save the draft, review the latest estimate, and choose **Issue quotation** once the shop name, validity, terms and warranty are set. Use **Download customer PDF** to share the offer or **Download owner PDF** to review internal costs, supplier details and cut requirements. Open **Issued versions** to retrieve a previous version.
+
+Use **Revise quotation** when the offer changes or expires. To record an approval received outside the app, choose **Record approval** on the current issued version and add a reference if available. Approval locks that version for later job-order conversion.
 
 ## Local configuration
 

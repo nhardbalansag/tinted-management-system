@@ -1,6 +1,6 @@
 import { and, asc, count, eq, inArray, or, sql } from 'drizzle-orm';
 import { calculateFilmPlan, calculateServiceCosts, calculateServicePrice } from '@tint/calculation-engine';
-import type { EstimateWindow, PricingDefaults, PricingRule, ServiceInput, ServiceOptions, ServicePackage, ServicePreview, ServicePreviewInput } from '@tint/shared-types';
+import type { CalculatorStock, EstimateWindow, PricingDefaults, PricingRule, ServiceInput, ServiceOptions, ServicePackage, ServicePreview, ServicePreviewInput } from '@tint/shared-types';
 import { getCalculatorStock } from '../calculator/stock.js';
 import { offset, search } from '../catalog-query.js';
 import type { DatabaseConnection } from '../database/connection.js';
@@ -126,13 +126,15 @@ function serviceWindowsFor(db: Db, draft: ServiceInput, vehicleId: number | null
   });
 }
 
-export function previewService(db: Db, { draft, vehicleId, discount }: ServicePreviewInput): ServicePreview {
-  const defaults = readPricingDefaults(db);
+export function evaluateService(db: Db, { draft, vehicleId, discount }: ServicePreviewInput, context?: {
+  defaults: PricingDefaults; stock: CalculatorStock;
+}) {
+  const defaults = context?.defaults ?? readPricingDefaults(db);
   const windows = serviceWindowsFor(db, draft, vehicleId);
   const calculator = calculateFilmPlan({
     mode: 'template', windows, supplies: draft.consumables, wasteBasisPoints: draft.wasteBasisPoints,
     minOffcutEdgeMm: 100, useRemnants: true,
-  }, getCalculatorStock(db));
+  }, context?.stock ?? getCalculatorStock(db));
   const labor = draft.laborRateId === null ? undefined : db.select().from(laborRates).where(eq(laborRates.id, draft.laborRateId)).get();
   if (draft.laborRateId !== null && !labor) throw new ServiceError(400, 'Choose an existing labor rate.');
 
@@ -147,7 +149,7 @@ export function previewService(db: Db, { draft, vehicleId, discount }: ServicePr
     overhead: draft.overhead,
   });
   const vehicleRule = draft.vehicleRates.find((rate) => rate.vehicleId === vehicleId)?.rule;
-  return {
+  const preview: ServicePreview = {
     cost, price: calculateServicePrice(cost.totalCentavos, vehicleRule ?? draft.rule ?? defaults.rule, defaults, discount),
     ruleSource: vehicleRule ? 'vehicle' : draft.rule ? 'package' : 'default',
     windowPieces: windows.reduce((sum, window) => sum + window.quantity, 0),
@@ -158,4 +160,9 @@ export function previewService(db: Db, { draft, vehicleId, discount }: ServicePr
       ...calculator.supplies.filter(({ stockCostCentavos }) => stockCostCentavos === null).map(({ name }) => name + ' · short stock'),
     ],
   };
+  return { preview, windows, calculator, labor: labor ?? null };
+}
+
+export function previewService(db: Db, input: ServicePreviewInput): ServicePreview {
+  return evaluateService(db, input).preview;
 }

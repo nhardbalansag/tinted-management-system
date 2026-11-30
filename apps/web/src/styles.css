@@ -429,6 +429,51 @@ button:disabled { cursor: progress; opacity: .7; }
   .customer-profile-details { grid-template-columns: minmax(0, 1fr); }
 }
 
+.quote-section { min-width: 0; }
+.quote-section h2 { @apply mb-4 text-lg font-semibold; }
+.quote-selected, .quote-actions, .quote-heading, .quote-version-bar { @apply flex flex-wrap items-center gap-3; }
+.quote-selected { @apply justify-between; }
+.quote-selected h2 { margin-bottom: 0; }
+.quote-heading h1 { overflow-wrap: anywhere; }
+.quote-issue { @apply mt-4 grid justify-items-start gap-2; }
+.quote-preview { @apply min-w-0; position: sticky; top: 16px; }
+.quote-line-editors { @apply grid gap-2 pt-3; }
+.quote-hint { @apply text-sm text-muted; }
+.quote-lines, .quote-amounts { @apply my-3 divide-y divide-line rounded-lg border border-line; }
+.quote-lines > div, .quote-amounts > div {
+  @apply flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm;
+}
+.quote-lines dt, .quote-amounts dd { overflow-wrap: anywhere; }
+.quote-lines small { @apply block text-xs text-muted; }
+.quote-lines dd, .quote-amounts dd { @apply font-semibold tabular-nums; }
+.quote-total { @apply bg-emerald-50 font-semibold text-accent; }
+.quote-picker { @apply grid gap-3; }
+.quote-picker ul { @apply grid gap-1; }
+.quote-picker li button { @apply w-full flex-wrap justify-between text-left; overflow-wrap: anywhere; }
+.quote-picker li small { @apply text-xs font-normal text-muted; }
+.quote-picker .catalog-pager { padding: 0; }
+.quote-status { @apply inline-flex rounded-full bg-[#f0f4f2] px-2.5 py-1 text-xs font-semibold text-muted; }
+.quote-status[data-status='issued'] { @apply bg-sky-50 text-sky-800; }
+.quote-status[data-status='approved'] { @apply bg-emerald-50 text-emerald-900; }
+.quote-status[data-status='declined'] { @apply bg-amber-50 text-amber-900; }
+.quote-version-bar { @apply mb-4 justify-between text-sm text-muted; }
+.quote-detail-grid { @apply grid items-start gap-4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quote-records { @apply mb-4 divide-y divide-line; }
+.quote-records > div { @apply grid py-2 text-sm; gap: 4px; }
+.quote-records dt { @apply font-semibold; }
+.quote-records dd { @apply text-muted; white-space: pre-wrap; overflow-wrap: anywhere; }
+.quote-history { @apply mt-4; }
+.quote-dialog-copy { @apply mb-4 text-sm text-muted; }
+.quote-preview-link { display: none; }
+
+@media (max-width: 1040px) {
+  .quote-preview { position: static; }
+  .quote-preview-link { display: inline-flex; }
+}
+@media (max-width: 740px) {
+  .quote-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 .service-editor-heading { @apply mb-4 flex flex-wrap items-center justify-between gap-3; }
 .service-editor-heading h2 { @apply text-lg font-semibold; }
 .service-row-actions, .service-save-actions { @apply flex flex-wrap gap-2; }

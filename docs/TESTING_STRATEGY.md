@@ -16,4 +16,6 @@ TM5 tests verify the pricing methods, integer rounding, discounts, warning thres
 
 TM6 checks upgrading a TM5 database, persisted profiles and vehicles, normalized contact and plate lookup, stale writes, protected template links, owner-only access and customer-scoped service history. Check the directory and profile at desktop and narrow widths using synthetic records.
 
-Future coverage will add idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.
+TM7 verifies a TM6 upgrade, shared stock coverage, discounts and totals, stale issue detection, immutable versions, approval of the current version, scoped PDF downloads, and unchanged lot balances and movement history. Compare PDF text and inspect rendered pages from an isolated quotation fixture.
+
+Future coverage will add idempotent job completion and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

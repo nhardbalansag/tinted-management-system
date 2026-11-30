@@ -35,3 +35,5 @@ export * from './vehicles-schema.js';
 export * from './services-schema.js';
 
 export * from './customers-schema.js';
+
+export * from './quotations-schema.js';

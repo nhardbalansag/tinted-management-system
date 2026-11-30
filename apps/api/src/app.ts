@@ -12,6 +12,7 @@ import type { DatabaseConnection } from './database/connection.js';
 import { settings } from './database/schema.js';
 import { createInventoryRouter } from './inventory/routes.js';
 import { createMaterialsRouter } from './materials/routes.js';
+import { createQuotationsRouter } from './quotations/routes.js';
 import { createServicesRouter } from './services/routes.js';
 import { createVehiclesRouter } from './vehicles/routes.js';
 
@@ -65,6 +66,7 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
   api.use('/services', requireOwner, express.json({ limit: '32kb' }), createServicesRouter(db));
   api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db));
   api.use('/customers', requireOwner, express.json({ limit: '16kb' }), createCustomersRouter(db));
+  api.use('/quotations', requireOwner, express.json({ limit: '48kb' }), createQuotationsRouter(db));
   api.use(express.json({ limit: '16kb' }));
 
   api.get('/health', (_req, res) => {

@@ -66,10 +66,22 @@ Package updates replace the dependent rows in the same transaction as the packag
 | customer_vehicles | Customer vehicle details and an optional vehicle variant link | Customer foreign key, per-customer normalized plate uniqueness, valid model year and a revision for updates. The foreign key protects a linked template. |
 | customer_service_history | Past services, dates, references and notes | Customer foreign key and optional composite vehicle foreign key scoped to the same customer. Indexed by customer and date. |
 
-TM6 starts with an empty directory. History entries are recorded explicitly as past services. TM7 and later phases will add their own quotation, installation and payment records.
+TM6 starts with an empty directory. History entries are recorded explicitly as past services. Quotation records are stored separately.
+
+## TM7 tables
+
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| quotations | Customer, vehicle, offer details, revision and lifecycle | The optional vehicle belongs to the same customer. The quotation number is assigned at issue and remains fixed. |
+| quotation_items | Ordered draft packages and discounts | One line per package. References protect packages and constrain discounts. |
+| quotation_versions | Issued document data, totals and stock estimates | One immutable row per quotation and version. Versioned JSON stores the pricing inputs, material details and cut plans for reprints. |
+| quotation_decisions | Recorded approval or decline with timestamp and reference | One immutable decision per issued version. |
+
+Issue checks the saved draft revision and latest preview in the same transaction as the version insert. Revision preserves the original customer and previously issued versions. Approval references the exact issued version that TM8 will use for job conversion.
 
 ## Future data domains
-- TM7–TM8 add quotations, versioned items and materials, jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
+
+- TM8 adds jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.
