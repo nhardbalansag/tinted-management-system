@@ -92,8 +92,18 @@ The calculator starts with a 10% waste buffer and a 100 mm minimum offcut edge. 
 
 The shop starts with 0% markup, a ₱0 minimum profit, a 100% discount warning threshold and centavo rounding. Catalog-based estimates and stock coverage appear separately in the live preview. The build retained two upstream Zod annotation warnings.
 
+## TM6 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM6.1 Profiles and migration | PASS | The TM5 database upgraded and replayed while preserving the owner, vehicle catalog and pricing defaults. API and browser checks created and edited a profile. The directory matched names, phone numbers, email, make and model, and normalized plates. |
+| TM6.2 Customer vehicles | PASS | API tests verified custom vehicles, template links, model-year validation, normalized plate uniqueness, customer ownership and stale-edit conflicts. The browser linked a saved template, edited the vehicle on mobile and reopened the persisted details after reload. |
+| TM6.3 Service history | PASS | The browser recorded two dated services, showed them newest first and filtered them by vehicle. API tests verified date validation, pagination, owner access, sign-out revocation, database-level customer and vehicle scope, and persistence after reopening SQLite. |
+| TM6.4 Verification | PASS | Lint, type checks, all 29 tests and the production build passed. Drizzle regeneration reported no schema changes and npm audit reported zero known vulnerabilities. The compiled app served a direct profile route. Desktop and 390 px browser workflows passed, with no page-wide horizontal overflow on the directory or profile. |
+
+The service history accepts manually recorded past installations and inspections. Quotations, job orders and payments follow in later phases. The production build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM6 Customer management
 - [ ] TM7 Quotations
 - [ ] TM8 Job orders
 - [ ] TM9 Payments and expenses

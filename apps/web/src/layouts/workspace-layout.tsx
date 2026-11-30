@@ -11,7 +11,6 @@ import { Brand } from '../components/brand.js';
 import { logout, sessionKey } from '../lib/api.js';
 
 const business = [
-  { name: 'Customers', icon: Users },
   { name: 'Quotations', icon: FileText },
   { name: 'Job orders', icon: ClipboardList },
   { name: 'Finances', icon: ChartColumnIncreasing },
@@ -69,6 +68,12 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
             <Wrench size={18} aria-hidden="true" /><span className="nav-label">Services</span>
           </NavLink>
         </div>
+        <div className="nav-group" role="group" aria-label="Business">
+          <p aria-hidden="true" className="nav-caption">Business</p>
+          <NavLink className="nav-item" to="/customers" onClick={onNavigate} title="Customers" aria-label="Customers">
+            <Users size={18} aria-hidden="true" /><span className="nav-label">Customers</span>
+          </NavLink>
+        </div>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
           <NavLink className="nav-item" to="/settings" onClick={onNavigate} title="Settings" aria-label="Settings">
@@ -84,7 +89,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({

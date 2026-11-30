@@ -59,6 +59,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM5.3 | Pricing and discounts | Support four pricing methods, shop defaults, package and vehicle overrides, rounding, fixed and percentage discounts, and profit warnings. The ₱2,400 cost fixture with 50% markup produces a ₱3,600 price and 33.33% margin. |
 | TM5.4 | Verification | Verify the authenticated API, migration, desktop and narrow workflows, lint, type checks, tests and production build. |
 
+## TM6 · Customer management
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM6.1 | Profiles and migration | Upgrade TM5 while preserving existing data. Create and edit profiles with optional contact details, address and notes. Search customers by name, phone, email, make and model, or plate. |
+| TM6.2 | Customer vehicles | Save one or more vehicles per customer, optionally linking a measurement template. Validate model year and plate, reject duplicate plates within a profile, and reject stale edits. |
+| TM6.3 | Service history | Record past services with a date, optional customer vehicle, reference and notes. Show the most recent entries first and filter by vehicle. Scope history to the customer and require an owner session. |
+| TM6.4 | Verification | Verify migration and replay, the protected API, desktop and narrow browser workflows, lint, type checks, tests and production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

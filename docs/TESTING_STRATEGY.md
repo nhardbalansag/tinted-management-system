@@ -14,4 +14,6 @@ TM4 tests exercise exact area and stock costing, shelf placement, orientation, r
 
 TM5 tests verify the pricing methods, integer rounding, discounts, warning thresholds, precedence, and the sample ₱2,400 cost and ₱3,600 selling price. API tests cover existing-data migration and recalculation after material, measurement, labor and consumable changes.
 
+TM6 checks upgrading a TM5 database, persisted profiles and vehicles, normalized contact and plate lookup, stale writes, protected template links, owner-only access and customer-scoped service history. Check the directory and profile at desktop and narrow widths using synthetic records.
+
 Future coverage will add idempotent job completion. Add comparisons for customer/owner PDF data and ledger reconciliation. Verify restore against an isolated database before TM12 exit. The progress tracker records observed results and phase status.

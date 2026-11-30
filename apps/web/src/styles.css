@@ -397,6 +397,38 @@ button:disabled { cursor: progress; opacity: .7; }
   .calc-template-picker { grid-template-columns: minmax(0, 1fr); }
 }
 
+.customer-link { @apply font-semibold text-accent; overflow-wrap: anywhere; }
+.customer-link:hover { text-decoration: underline; }
+.customer-back { @apply mb-3 inline-flex items-center gap-2 text-sm; }
+.customer-heading { overflow-wrap: anywhere; }
+.customer-profile { @apply grid gap-4; }
+.customer-profile-details { @apply grid items-start gap-4; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+.customer-contact { @apply divide-y divide-line border-t border-line px-5; }
+.customer-contact > div {
+  @apply grid gap-2 py-3 text-sm;
+  grid-template-columns: minmax(4rem, 1fr) minmax(0, 2fr);
+}
+.customer-contact dt, .customer-record p, .customer-record time { @apply text-sm text-muted; }
+.customer-contact dd, .customer-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.customer-records { @apply divide-y divide-line border-t border-line px-5; }
+.customer-record { @apply flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4; }
+.customer-record-body { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.customer-record h3 { @apply text-base font-semibold; }
+.customer-record p { @apply mt-1; }
+.customer-record .customer-notes { @apply text-ink; }
+.customer-actions { @apply flex flex-wrap gap-2; }
+.customer-template { @apply grid min-w-0 gap-2 rounded-lg border border-line bg-[#f6f9f8] p-3 text-sm; }
+.customer-field-title { @apply font-semibold; }
+.customer-template-results { @apply grid gap-2; }
+.customer-template-results ul { @apply grid gap-1 overflow-y-auto; max-height: 180px; }
+.customer-template-results li button { @apply w-full justify-start text-left; white-space: normal; }
+.customer-template-results .catalog-pager { @apply p-0; }
+.customer-history-filter { width: min(100%, 22rem); }
+
+@media (max-width: 760px) {
+  .customer-profile-details { grid-template-columns: minmax(0, 1fr); }
+}
+
 .service-editor-heading { @apply mb-4 flex flex-wrap items-center justify-between gap-3; }
 .service-editor-heading h2 { @apply text-lg font-semibold; }
 .service-row-actions, .service-save-actions { @apply flex flex-wrap gap-2; }

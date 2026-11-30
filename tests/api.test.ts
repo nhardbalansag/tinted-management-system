@@ -8,7 +8,8 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
-  ActualCalculation, CalculatorOptions, CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
+  ActualCalculation, CalculatorOptions, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
+  InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
   Material, MaterialInput, PlannedCalculation, ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
   SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
@@ -18,7 +19,8 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  inventoryLots, materialCategories, materials, pricingDefaults, purchases, servicePackages, sessions, settings, stockMovements,
+  customers, customerServiceHistory, customerVehicles, inventoryLots, materialCategories, materials, pricingDefaults, purchases,
+  servicePackages, sessions, settings, stockMovements,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
 
@@ -91,7 +93,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 5 });
+    expect(migrations).toEqual({ count: 6 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -766,5 +768,139 @@ describe('service packages and live pricing', () => {
     expect(connection.db.select().from(stockMovements).all()).toEqual([]);
     expect((await call(endpoint, 'DELETE')).status).toBe(204);
     expect((await call('/services/labor-rates/' + laborRateId, 'DELETE')).status).toBe(204);
+  }, 15000);
+});
+
+describe('customer profiles and service history', () => {
+  it('upgrades a TM5 database, preserves existing records and replays the migration', async () => {
+    const baseline = join(directory.path, 'tm5-migrations');
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 5) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    const previous = openDatabase(join(directory.path, 'tm6-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      await createOwner(previous.db, credentials);
+      previous.db.insert(vehicleMakes).values({ name: 'Existing catalog make' }).run();
+      previous.db.update(pricingDefaults).set({ value: 5000 }).run();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.db.select({ email: users.email }).from(users).get()).toEqual({ email: credentials.email });
+      expect(previous.db.select().from(vehicleMakes).get()).toMatchObject({ name: 'Existing catalog make' });
+      expect(previous.db.select().from(pricingDefaults).get()).toMatchObject({ value: 5000 });
+      expect(previous.db.select().from(customers).all()).toEqual([]);
+      expect(previous.db.select().from(customerVehicles).all()).toEqual([]);
+      expect(previous.db.select().from(customerServiceHistory).all()).toEqual([]);
+    } finally {
+      previous.sqlite.close();
+    }
+  });
+
+  it('saves profiles and vehicles, searches normalized contacts and preserves scoped service history', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    const profileInput = { name: '  Example Driver  ', phone: '0917-555-0199', email: 'DRIVER@EXAMPLE.TEST', address: 'Synthetic address', notes: '' };
+    expect((await api('/customers')).status).toBe(401);
+    expect((await api('/customers/1/history')).status).toBe(401);
+    expect((await api('/customers', {
+      method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(profileInput),
+    })).status).toBe(401);
+
+    const login = await api('/auth/login', loginRequest());
+    expect(login.status).toBe(200);
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const call = (path: string, method = 'GET', body?: object, requestOrigin = origin) => api(path, {
+      method, headers: { cookie, origin: requestOrigin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const create = async (path: string, input: object) => {
+      const response = await call(path, 'POST', input);
+      const payload = await response.json();
+      expect(response.status, JSON.stringify(payload)).toBe(201);
+      return (payload as { id: number }).id;
+    };
+    expect((await call('/customers', 'POST', profileInput, 'https://example.test')).status).toBe(403);
+    expect((await call('/customers', 'POST', { ...profileInput, email: 'invalid@' })).status).toBe(400);
+    const id = await create('/customers', profileInput);
+    const secondId = await create('/customers', { name: 'Second fixture', phone: '', email: '', address: '', notes: '' });
+    const path = '/customers/' + id;
+    const secondPath = '/customers/' + secondId;
+    expect(await (await call(path)).json()).toMatchObject({
+      id, name: 'Example Driver', email: 'driver@example.test', vehicles: [], revision: 1,
+    });
+    expect((await call(path, 'PUT', { ...profileInput, notes: 'Updated notes', revision: 1 })).status).toBe(204);
+    expect((await call(path, 'PUT', { ...profileInput, revision: 1 })).status).toBe(409);
+    expect((await call('/customers/9999')).status).toBe(404);
+
+    const make = connection.db.insert(vehicleMakes).values({ name: 'Fixture Motors' }).returning({ id: vehicleMakes.id }).get();
+    const model = connection.db.insert(vehicleModels).values({ name: 'Touring', makeId: make.id }).returning({ id: vehicleModels.id }).get();
+    const { id: variantId } = saveVariant(connection.db, {
+      modelId: model.id, name: '', generation: '', body: 'sedan', yearFrom: 2020, yearTo: 2024,
+      imageUrl: '', notes: '', windows: [],
+    });
+    const vehicle: CustomerVehicleInput = {
+      make: 'Fixture Motors', model: 'Touring', year: 2024, plate: ' xy-173 ', color: 'Blue', variantId, notes: '',
+    };
+    expect((await call(path + '/vehicles', 'POST', { ...vehicle, year: 2025 })).status).toBe(400);
+    expect((await call(path + '/vehicles', 'POST', { ...vehicle, variantId: 9999 })).status).toBe(400);
+    const vehicleId = await create(path + '/vehicles', vehicle);
+    await create(path + '/vehicles', { ...vehicle, variantId: null, plate: null, model: 'Custom wagon', year: null });
+    expect((await call(path + '/vehicles', 'POST', { ...vehicle, plate: 'XY 173' })).status).toBe(409);
+    const otherVehicleId = await create(secondPath + '/vehicles', { ...vehicle, plate: 'ZZ001' });
+    expect((await call(secondPath + '/vehicles/' + vehicleId, 'PUT', { ...vehicle, revision: 1 })).status).toBe(404);
+    expect((await call(path + '/vehicles/' + vehicleId, 'PUT', { ...vehicle, revision: 1, color: 'Silver' })).status).toBe(204);
+    expect((await call(path + '/vehicles/' + vehicleId, 'PUT', { ...vehicle, revision: 1 })).status).toBe(409);
+    expect((await call('/vehicles/templates/' + variantId, 'DELETE')).status).toBe(409);
+    const profile = await (await call(path)).json() as CustomerProfile;
+    expect(profile.notes).toBe('Updated notes');
+    expect(profile.vehicles.find((item) => item.id === vehicleId)).toMatchObject({ plate: 'XY173', color: 'Silver', variantId, revision: 2 });
+    expect(profile.vehicles).toHaveLength(2);
+
+    const lookup = async (q: string) => {
+      const response = await call('/customers?' + new URLSearchParams({ q, pageSize: '1' }));
+      expect(response.status).toBe(200);
+      return await response.json() as CatalogPage<CustomerSummary>;
+    };
+    for (const q of ['example driver', '09175550199', 'driver@example.test', 'xy 173', 'fixture motors touring']) {
+      const page = await lookup(q);
+      expect(page.items[0]).toMatchObject({ id, vehicleCount: 2 });
+      expect(page.items[0]).not.toHaveProperty('address');
+    }
+    expect((await lookup('xy 173')).total).toBe(1);
+    expect((await lookup('zz-001')).items).toMatchObject([{ id: secondId, vehicleCount: 1 }]);
+    expect((await lookup('%')).total).toBe(0);
+    expect((await lookup('')).total).toBe(2);
+
+    const historyPath = path + '/history';
+    const service = { serviceDate: '2024-03-01', service: 'Full tint', vehicleId, reference: 'TEST-104', notes: 'Synthetic service notes' };
+    expect((await call(historyPath, 'POST', { ...service, serviceDate: '2024-02-30' })).status).toBe(400);
+    expect((await call(historyPath, 'POST', { ...service, serviceDate: '9999-12-31' })).status).toBe(400);
+    expect((await call(historyPath, 'POST', { ...service, vehicleId: otherVehicleId })).status).toBe(400);
+    expect(() => connection.db.insert(customerServiceHistory).values({ ...service, customerId: secondId }).run())
+      .toThrow(/FOREIGN KEY constraint failed/i);
+    const serviceId = await create(historyPath, service);
+    const earlierId = await create(historyPath, { ...service, serviceDate: '2024-02-29', vehicleId: null, service: 'Inspection' });
+    await create(secondPath + '/history', { ...service, vehicleId: otherVehicleId });
+    const historyResponse = await call(historyPath + '?pageSize=1');
+    expect(historyResponse.headers.get('cache-control')).toBe('no-store');
+    expect(await historyResponse.json()).toMatchObject({ total: 2, items: [{ id: serviceId }] });
+    const history = await (await call(historyPath)).json() as CatalogPage<CustomerServiceEntry>;
+    expect(history.items.map((item) => item.id)).toEqual([serviceId, earlierId]);
+    expect(history.items[0]?.vehicle).toMatchObject({ id: vehicleId, plate: 'XY173' });
+    expect(history.items[1]?.vehicle).toBeNull();
+    expect(await (await call(historyPath + '?vehicleId=' + vehicleId)).json()).toMatchObject({ total: 1 });
+    expect(await (await call(historyPath + '?vehicleId=' + otherVehicleId)).json()).toMatchObject({ total: 0 });
+    expect(await (await call(historyPath + '?q=inspection')).json()).toMatchObject({ total: 1 });
+    expect((await call('/auth/logout', 'POST')).status).toBe(204);
+    expect((await call(path)).status).toBe(401);
+
+    await stopApi();
+    connection.sqlite.close();
+    connection = openDatabase(databasePath);
+    expect(connection.db.select().from(customerServiceHistory).all()).toHaveLength(3);
+    expect(connection.db.select().from(customerVehicles).all()).toHaveLength(3);
   }, 15000);
 });

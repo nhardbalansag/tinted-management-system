@@ -32,4 +32,8 @@ Pricing uses the exact vehicle override first, then the package rule, then the s
 
 Profit is the discounted selling price less the service cost. Actual markup divides that profit by cost. Actual margin divides it by the discounted selling price. A zero denominator yields an undefined percentage. The preview warns below cost and below the configured minimum profit. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.
 
+A customer profile requires a name. Contact details, address and notes are optional, and profiles can share a name, email or phone. A customer vehicle requires a make and model. Its plate is optional and is stored in uppercase without spaces or hyphens. A nonblank plate identifies one vehicle per customer. A vehicle can link a saved measurement template, and an entered model year must fit the template's year range when saving that vehicle.
+
+Record past services by business date in Asia/Manila. A dated entry can reference a previously issued document and a vehicle registered to the same customer. These entries are a service record. Later phases manage prices, approvals, stock and payments using their own transactions.
+
 Owner inputs to confirm before relevant phases include actual vehicle measurements, allowances, film orientation, remnant thresholds, material prices and supplier terms, labor, overhead, warranty, taxation, rounding of selling prices, discounts and when deposits are accepted.

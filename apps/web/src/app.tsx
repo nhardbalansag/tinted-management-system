@@ -14,6 +14,8 @@ import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
+const CustomersPage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomersPage })));
+const CustomerProfilePage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomerProfilePage })));
 const CalculatorPage = lazy(() => import('./features/calculator/calculator-page.js').then((module) => ({ default: module.CalculatorPage })));
 const ServicesLayout = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServicesLayout })));
 const ServiceList = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServiceList })));
@@ -79,6 +81,12 @@ export function App() {
           <Route path="labor" element={<LaborRatesPage />} />
           <Route path="defaults" element={<PricingDefaultsPage />} />
         </Route>
+        <Route path="customers" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading customers…</p>}><CustomersPage /></Suspense>
+        )} />
+        <Route path="customers/:id" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading customer…</p>}><CustomerProfilePage /></Suspense>
+        )} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

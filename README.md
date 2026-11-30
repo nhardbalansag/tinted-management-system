@@ -41,6 +41,12 @@ Open **Services**, create an hourly **Labor rate**, and set **Pricing defaults**
 
 The preview uses current catalog material costs. Inventory availability appears alongside the price calculation. The migration adds an empty service catalog and a base rule of 0% markup. Enter your shop’s pricing and warning thresholds before quoting from a package.
 
+## Manage customers
+
+In **Customers**, add a profile and any available contact details. Search the directory by customer name, phone, email, vehicle make and model, or plate. Open a profile to edit its contact details or add vehicles. Enter the vehicle details directly or choose an existing measurement template.
+
+Use **Record past service** on the profile to log a completed installation or inspection. Enter the date and service performed, and add the vehicle, reference number and notes when available. The history shows the most recent records first and can be filtered by vehicle. Quotations, job orders and payments are introduced in later phases.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

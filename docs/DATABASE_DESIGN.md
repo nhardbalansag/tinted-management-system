@@ -58,9 +58,17 @@ TM3 creates an empty vehicle catalog. Saving a template applies metadata and mea
 
 Package updates replace the dependent rows in the same transaction as the package revision. Live estimates read the current records. TM7 adds persisted quotation snapshots.
 
-## Future data domains
+## TM6 tables
 
-- TM6 adds customers and customer vehicles.
+| Table | Purpose | Integrity |
+| --- | --- | --- |
+| customers | Contact details, address and notes | Required name and a revision for updates. Contact details can be shared between profiles. |
+| customer_vehicles | Customer vehicle details and an optional vehicle variant link | Customer foreign key, per-customer normalized plate uniqueness, valid model year and a revision for updates. The foreign key protects a linked template. |
+| customer_service_history | Past services, dates, references and notes | Customer foreign key and optional composite vehicle foreign key scoped to the same customer. Indexed by customer and date. |
+
+TM6 starts with an empty directory. History entries are recorded explicitly as past services. TM7 and later phases will add their own quotation, installation and payment records.
+
+## Future data domains
 - TM7–TM8 add quotations, versioned items and materials, jobs, reservations, usage and labor. Unique relations protect quote-to-job conversion and job completion.
 - TM9–TM13 add payments, refunds, expenses, auditing and cutting plans. Reporting reads source ledgers and resolved snapshots.
 

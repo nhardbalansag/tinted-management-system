@@ -33,3 +33,5 @@ export * from './inventory-schema.js';
 export * from './vehicles-schema.js';
 
 export * from './services-schema.js';
+
+export * from './customers-schema.js';
