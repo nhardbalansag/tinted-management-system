@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router';
+import { Dashboard } from './features/dashboard.js';
+import { SignIn } from './features/sign-in.js';
+import { WorkspaceSettings } from './features/workspace-settings.js';
+import { WorkspaceLayout } from './layouts/workspace-layout.js';
+import { getOwnerSession, sessionKey } from './lib/api.js';
+
+export function App() {
+  const session = useQuery({
+    queryKey: sessionKey,
+    queryFn: ({ signal }) => getOwnerSession(signal),
+    retry: false,
+  });
+
+  if (session.isPending) {
+    return <main className="screen-state" role="status">Opening your workspace…</main>;
+  }
+
+  if (session.isError) {
+    return (
+      <main className="screen-state">
+        <h1>Couldn’t connect to the workspace</h1>
+        <p>Check that the Tint Shop server is running, then try again.</p>
+        <button className="button-primary" onClick={() => void session.refetch()} disabled={session.isFetching}>
+          {session.isFetching ? 'Connecting…' : 'Try again'}
+        </button>
+      </main>
+    );
+  }
+
+  if (!session.data) return <SignIn />;
+
+  return (
+    <Routes>
+      <Route element={<WorkspaceLayout owner={session.data} />}>
+        <Route index element={<Dashboard />} />
+        <Route path="settings" element={<WorkspaceSettings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

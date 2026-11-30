@@ -1,0 +1,38 @@
+# Tint Shop Management System development plan
+
+Phases are authorized individually. Each phase ships a working increment, documents its business rules and migrations, and passes lint, type checking, automated tests and a production build. The owner reviews each exit before authorizing the next phase.
+
+## TM0 · Project foundation
+
+| ID | Subphase | Deliverable and acceptance criterion |
+| --- | --- | --- |
+| TM0.1 | Repository and documentation | Verify the named repository and default branch. Establish engineering standards, phased plan, progress tracker, architecture, database design, business rules and test strategy before application code. Capture assumptions for owner review. |
+| TM0.2 | Apps and shared packages | npm workspaces contain strict TypeScript React/Vite/Tailwind and Express apps, a shared calculation package, contracts and Zod validation. Clean install, lint, type checks and production build succeed. |
+| TM0.3 | Persistence and migrations | Drizzle generates a committed baseline migration. SQLite opens a durable file with WAL and foreign keys, applies the migration on an empty database, and can safely rerun it while retaining data. |
+| TM0.4 | Owner identity | Provision a single owner with an explicit setup command. Verify hashed passwords, successful and rejected sign-ins, persistent expiring sessions, protected routes and session revocation at sign-out. |
+| TM0.5 | Application shell | Responsive sign-in and authenticated layout, collapsible sidebar, dashboard shell with empty states and settings defaults. Verify keyboard operation and a narrow layout. Future modules appear as planned navigation. |
+| TM0.6 | Integration | Vite same-origin proxy and compiled Express serving the built SPA reach the same API and durable SQLite configuration. Verify database-aware health, public error boundaries and protected workspace settings. |
+| TM0.7 | Developer workflow | Document environment configuration and first-run, development, migration, test and built-app commands. Run the exit audit and record PASS, FAIL or BLOCKED for each item. |
+
+## Business modules
+
+| Phase | Depends on | Subphases and deliverable | Exit criteria |
+| --- | --- | --- | --- |
+| TM1 Materials | TM0 | Categories and units → film and supply records → suppliers and cost conversions | CRUD validates units and thresholds. A ₱9,000, 1.52 × 30 m roll yields 45.60 m², ₱300/linear m and ₱197.37/m². |
+| TM2 Inventory | TM1 | Purchases and lots → individual rolls → stock movements, remnants and valuation | Purchases create lots and movements atomically. Roll balance, reusable remnants, adjustments, returns and low-stock views reconcile to the ledger. |
+| TM3 Vehicles | TM0 | Makes/models → variants → measured windows and optional windows | Templates store reusable dimensions, quantity, cut allowance, film choices, optional windows, reference and notes. Validate custom dimensions. |
+| TM4 Calculation | TM2, TM3 | Area estimation → rectangular shelf packing → stock and remnant selection | Template, custom and actual modes distinguish area from roll usage. Packing respects width, available length, orientation, allowances and wastage. Infeasible cases are explicit. |
+| TM5 Services and pricing | TM1, TM4 | Packages and BOM → labor and overhead → four pricing modes and draft previews | Costs recompute from current requirements. Rounding, discounts, markup, margin and minimum-profit warnings match documented fixtures. |
+| TM6 Customers | TM0, TM3 | Profiles → customer vehicles → transaction history | Relational customer and vehicle records support search and history, with access limited to authorized users. |
+| TM7 Quotations | TM5, TM6 | Multi-service drafts → versioned issue/approval → customer and owner PDFs | Issued snapshots stay stable after price changes. Customer PDFs exclude supplier, profit and internal costs. Owner PDFs include cost, stock and film requirements. |
+| TM8 Job orders | TM2, TM7 | Quote conversion → reservations and status → actual work and completion | Concurrent retries create one job and one completion. Stock cannot go negative. Estimated and actual usage, released reservations and job cost reconcile. |
+| TM9 Payments and expenses | TM8 | Deposits and partial payments → refunds → categorized expenses | Balances and cash entries reconcile. Financial corrections produce reversals with audit history. |
+| TM10 Reporting | TM2, TM8, TM9 | Revenue and COGS → cash flow and receivables → profitability and operating dashboard | Figures reconcile to completed jobs, payments, lots and expenses. Date filters use the business timezone. Cover inventory value, sales, P&L, profitability, conversion, wastage and receivables. |
+| TM11 Forecasting | TM5, TM10 | Contribution and break-even → monthly and annual simulations | Fixtures verify break-even counts and monthly profit, including zero or negative contribution. Assumptions and currency are visible. |
+| TM12 Security and reliability | TM10, TM11 | Authentication and authorization review → audit logs → backup and restore → regression suite | Verify authorization boundaries, backup consistency and restoration on a fresh instance. Verify audit trail and critical regression cases. |
+| TM13 CNC integration | TM4, TM8 | Versioned cut-plan export → pattern metadata → AutoTint handoff interface | Export validates dimensions, units and orientation. Fixture tests verify offline operation and the future hardware contract. |
+| TM14 Production readiness | TM12, TM13 | Deployment setup → full workflow and performance checks → operational documentation | Verify deployment, fresh install, recovery and representative load. Exercise purchase to payment and reporting on the chosen environment. |
+
+## Owner decisions
+
+Start with a single shop and a single owner. Use PHP and Asia/Manila. Confirm shop details, measurements, film orientation rules, minimum reusable offcut, prices, labor, warranty, taxes, quotation terms and inventory adjustments before the relevant phase. Review hosting and backup requirements before deployment.

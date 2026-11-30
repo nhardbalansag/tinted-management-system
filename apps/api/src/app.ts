@@ -1,0 +1,154 @@
+import { join } from 'node:path';
+import express from 'express';
+import type { CookieOptions, ErrorRequestHandler, Request } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import type { HealthStatus } from '@tint/shared-types';
+import { signInSchema } from '@tint/validation';
+import { getSessionOwner, revokeSession, SESSION_DURATION_MS, signInOwner } from './auth.js';
+import type { DatabaseConnection } from './database/connection.js';
+import { settings } from './database/schema.js';
+
+interface AppOptions {
+  connection: DatabaseConnection;
+  origin: string;
+  webDirectory?: string;
+}
+
+function readSessionCookie(req: Request, name: string) {
+  const prefix = name + '=';
+  const cookie = req.headers.cookie?.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  const token = cookie?.slice(prefix.length);
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined;
+}
+
+export function createApp({ connection, origin, webDirectory }: AppOptions) {
+  const { db } = connection;
+  const app = express();
+  const api = express.Router();
+  const secure = new URL(origin).protocol === 'https:';
+  const cookieName = secure ? '__Host-tint_session' : 'tint_session';
+  const cookieOptions: CookieOptions = { httpOnly: true, sameSite: 'strict', secure, path: '/' };
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    message: { error: 'Too many sign-in attempts. Try again in 15 minutes.' },
+  });
+
+  app.set('env', webDirectory ? 'production' : 'development');
+  app.disable('x-powered-by');
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: secure ? [] : null } },
+    strictTransportSecurity: secure ? undefined : false,
+    referrerPolicy: { policy: 'same-origin' },
+  }));
+
+  api.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('origin') !== origin) {
+      res.status(403).json({ error: 'Request origin is not allowed.' });
+      return;
+    }
+    next();
+  });
+  api.use(express.json({ limit: '16kb' }));
+
+  api.get('/health', (_req, res) => {
+    let result: HealthStatus;
+    try {
+      const defaults = db.select({ id: settings.id }).from(settings).get();
+      if (!defaults) throw new Error('Missing workspace defaults.');
+      result = { status: 'ok', database: 'ready' };
+    } catch {
+      result = { status: 'unavailable', database: 'unavailable' };
+    }
+    res.status(result.status === 'ok' ? 200 : 503).json(result);
+  });
+
+  api.post('/auth/login', loginLimiter, async (req, res) => {
+    const input = signInSchema.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: 'Enter a valid email and password.' });
+      return;
+    }
+
+    const { email, password } = input.data;
+    const signedIn = await signInOwner(db, email, password, readSessionCookie(req, cookieName));
+    if (!signedIn) {
+      res.status(401).json({ error: 'Email or password is incorrect.' });
+      return;
+    }
+
+    res.cookie(cookieName, signedIn.token, { ...cookieOptions, maxAge: SESSION_DURATION_MS });
+    res.json(signedIn.owner);
+  });
+
+  api.post('/auth/logout', (req, res) => {
+    revokeSession(db, readSessionCookie(req, cookieName));
+    res.clearCookie(cookieName, cookieOptions);
+    res.sendStatus(204);
+  });
+
+  function requireOwner(req: Request, res: express.Response, next: express.NextFunction) {
+    const owner = getSessionOwner(db, readSessionCookie(req, cookieName));
+    if (!owner) {
+      res.status(401).json({ error: 'Sign in to continue.' });
+      return;
+    }
+
+    res.locals.owner = owner;
+    next();
+  }
+
+  api.get('/auth/session', requireOwner, (_req, res) => {
+    res.json(res.locals.owner);
+  });
+  api.get('/workspace/settings', requireOwner, (_req, res) => {
+    const workspace = db.select({ currency: settings.currency, timezone: settings.timezone })
+      .from(settings).get();
+    if (!workspace) {
+      res.status(503).json({ error: 'Workspace settings are unavailable.' });
+      return;
+    }
+    res.json(workspace);
+  });
+
+  api.use((_req, res) => {
+    res.status(404).json({ error: 'API route not found.' });
+  });
+  app.use('/api', api);
+
+  if (webDirectory) {
+    app.use(express.static(webDirectory, { index: false, redirect: false }));
+    app.get('/{*path}', (req, res, next) => {
+      if (!req.accepts('html') || req.path.split('/').at(-1)?.includes('.')) {
+        next();
+        return;
+      }
+      res.sendFile(join(webDirectory, 'index.html'));
+    });
+  }
+
+  const handleError: ErrorRequestHandler = (error, _req, res, next) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+    if (error.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'The request body is not valid JSON.' });
+      return;
+    }
+    if (error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'The request body is too large.' });
+      return;
+    }
+    console.error('Request failed.', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'The server could not complete the request.' });
+  };
+  app.use(handleError);
+  return app;
+}

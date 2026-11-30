@@ -1,0 +1,55 @@
+# Implementation progress
+
+## TM0 · Complete and verified
+
+Verified on Windows with Node.js 24.12.0 and npm 11.6.2. The implementation uses a single owner, PHP and Asia/Manila. All smoke tests used a disposable SQLite database and a synthetic owner.
+
+- [x] Verified the empty GitHub repository and its default main branch.
+- [x] Wrote project standards, development plan and design documents before application code.
+- [x] Initialized and built the npm workspaces.
+- [x] Verified SQLite persistence, migration replay and enforced database constraints.
+- [x] Verified local owner setup, login, expiry, persistence and revocation.
+- [x] Verified the desktop and mobile application shell with keyboard navigation.
+- [x] Verified the Vite API proxy and the compiled, same-origin Express app.
+- [x] Recorded the exit audit and verification commands.
+
+### Exit audit
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM0.1 Repository and documentation | PASS | Cloned the empty requested repository on main. Added AGENTS.md, DEVELOPMENT_PLAN.md, PROGRESS.md, README.md and the four design and verification documents under docs/. |
+| TM0.2 Apps and shared packages | PASS | React/Vite/Tailwind and Express workspaces build with strict TypeScript. Shared packages provide API contracts, Zod validation and exact centavo rounding. Clean npm ci, lint, typecheck and build succeeded. |
+| TM0.3 Persistence and migrations | PASS | Drizzle generated the baseline SQL and schema snapshot. The migration ran twice against an isolated file. Tests verified WAL, foreign keys, persisted owner and defaults, and one applied migration record after reopening. Regeneration reported no schema changes. |
+| TM0.4 Owner identity | PASS | The setup CLI masked entry and confirmation. Tests verified singleton ownership, hashed passwords, rejected credentials, sign-in rate limiting, same-origin checks, hashed session tokens, restart persistence, expiry and sign-out revocation. |
+| TM0.5 Application shell | PASS | Browser checks covered owner sign-in, desktop sidebar collapse and expansion by keyboard, a four-column view at 1366 px, and a 390 px layout with no horizontal overflow. The mobile menu opened from the keyboard, closed on Escape and navigated to settings. Dashboard cards and panels showed empty states. |
+| TM0.6 Integration | PASS | Development returned HTTP 200 and database-aware health through the Vite proxy. The built app served a direct settings route and returned 401 on anonymous API access. Browser sign-in, settings reload and sign-out worked in the built app. Tests also verified public JSON errors and 503 health on missing defaults. |
+| TM0.7 Developer workflow | PASS | README documents installation, environment defaults, SQLite setup, owner creation, development and the compiled app. All eight tests passed and npm audit reported zero known vulnerabilities. |
+
+### Files delivered
+
+| Location | Contents |
+| --- | --- |
+| Repository root | Engineering instructions, development plan, progress report, runbook, npm lockfile, environment example, ignored runtime paths, lint, TypeScript and Vitest configuration |
+| apps/api | Express API, database-aware health, owner setup and sessions, runtime configuration, SQLite access and Drizzle migration |
+| apps/web | React entry point, responsive layout, sign-in, dashboard and settings |
+| packages | Shared contracts, Zod schemas and calculation primitives |
+| docs and tests | Architecture, database design, business rules, testing strategy and eight automated tests |
+
+The production build succeeded. Rollup reported two annotation warnings from Zod and stripped the affected comments. Future phases cover role-based access, password recovery, backups, domain modules and deployment. TM1 requires explicit owner approval.
+
+## Subsequent phases
+
+- [ ] TM1 Materials management
+- [ ] TM2 Inventory management
+- [ ] TM3 Vehicle catalog
+- [ ] TM4 Material calculation engine
+- [ ] TM5 Services and pricing
+- [ ] TM6 Customer management
+- [ ] TM7 Quotations
+- [ ] TM8 Job orders
+- [ ] TM9 Payments and expenses
+- [ ] TM10 Financial reporting
+- [ ] TM11 Financial forecasting
+- [ ] TM12 Security and reliability
+- [ ] TM13 CNC integration
+- [ ] TM14 Production readiness

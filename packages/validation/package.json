@@ -1,0 +1,17 @@
+{
+  "name": "@tint/validation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "zod": "^4.1.13",
+    "@tint/shared-types": "0.1.0"
+  }
+}

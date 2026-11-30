@@ -1,0 +1,9 @@
+# Architecture
+
+The repository uses npm workspaces. apps/web contains the React workspace for shop operations, using Vite, Tailwind, React Router, TanStack Query and Lucide. apps/api contains the Express REST API, auth service, SQLite connection and migrations. packages/shared-types defines API contracts, packages/validation defines boundary schemas and packages/calculation-engine holds pure, deterministic business primitives.
+
+The browser calls relative /api URLs. Vite proxies the API in development. The built Express server serves the frontend and API from one origin. Environment records and filesystem paths are server-side. Only the API opens SQLite or writes business data.
+
+Owner setup runs from a local CLI and stores a salted scrypt password hash. Sign-in issues an opaque, expiring cookie backed by a revocable SQLite session. The server checks the browser origin on API mutations and limits sign-in attempts. An HTTPS public origin enables the Secure flag for sessions. TM12 expands this single-owner foundation with authorization, auditing and recovery. TM14 verifies deployment.
+
+Builds compile the workspaces before bundling the web app. Larger financial, document and cutting features belong in their respective phases. Service calculations will remain framework-independent for unit testing and reuse, with server-side calculations authoritative when records are saved.
