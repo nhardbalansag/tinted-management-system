@@ -70,8 +70,18 @@ Each film-use movement supports one reusable rectangular remnant, valued separat
 
 TM3 starts with an empty vehicle catalog. Reference images are stored as HTTPS links. The build retained two upstream Zod annotation warnings.
 
+## TM4 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM4.1 Inputs and area | PASS | The authenticated API calculated a saved template and custom measurements. Tests verified measured area, two-sided allowance on each axis, waste, piece counts, separate film groups, and centavo pricing from the catalog. |
+| TM4.2 Stock layouts | PASS | Tests checked side-by-side placement, roll width, available length, waste buffer, opt-in rotation, remnant preference and minimum offcut sizes. The browser verified a 0.572 m draw for two pieces, an 8 × 52 cm offcut, and remnant reuse for an optional window. An oversized custom piece was reported as unplaced until rotation was enabled. |
+| TM4.3 Actual usage and consumables | PASS | Tests verified lot-specific costs, oldest-first supply allocation, short stock, and duplicate usage rejection. The compiled app returned ₱583.57 for measured film, a whole remnant and consumables with the same roll balance and ledger afterward. |
+| TM4.4 Verification | PASS | All 21 tests, lint, type checks and production build passed. npm audit reported zero known vulnerabilities. Desktop and narrow browser checks covered all three modes and the cut layout. Drizzle reported no schema changes. |
+
+The calculator starts with a 10% waste buffer and a 100 mm minimum offcut edge. Its rectangular shelf layout estimates material usage. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM4 Material calculation engine
 - [ ] TM5 Services and pricing
 - [ ] TM6 Customer management
 - [ ] TM7 Quotations

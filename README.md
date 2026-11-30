@@ -29,6 +29,12 @@ Open **Lots & rolls** to record usage, damage, wastage, returns or count decreas
 
 In **Vehicles**, create a make and model, then add a template for the relevant body type and model years. Enter window sizes in centimeters, the allowance in millimeters per edge, and the quantity of matching panes. Mark optional windows and attach a tint film or a VLT when useful. Add installation notes and an HTTPS link to a reference image if available.
 
+## Estimate film and consumables
+
+Open **Calculator** and choose **Vehicle template**, **Custom measurements**, or **Actual usage**. Template mode starts with the saved required windows selected and lets you include optional windows or change film. Custom mode accepts window sizes in centimeters and cutting allowance in millimeters per edge. Enable 90° rotation for pieces whose film direction permits it.
+
+Review the catalog area estimate and the stock plan separately. Expand a roll or remnant to see its cut layout, stock draw and offcuts. The defaults are a 10% waste buffer and a 100 mm minimum on both offcut edges. Change either value in **Cutting options**. Actual usage prices measured roll length or whole remnants against available stock. Use **Inventory** to record stock movements.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import type { HealthStatus } from '@tint/shared-types';
 import { signInSchema } from '@tint/validation';
 import { getSessionOwner, revokeSession, SESSION_DURATION_MS, signInOwner } from './auth.js';
+import { createCalculatorRouter } from './calculator/routes.js';
 import type { DatabaseConnection } from './database/connection.js';
 import { settings } from './database/schema.js';
 import { createInventoryRouter } from './inventory/routes.js';
@@ -58,6 +59,7 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
     }
     next();
   });
+  api.use('/calculator', requireOwner, express.json({ limit: '32kb' }), createCalculatorRouter(db));
   api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db));
   api.use(express.json({ limit: '16kb' }));
 

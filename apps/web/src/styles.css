@@ -360,3 +360,39 @@ button:disabled { cursor: progress; opacity: .7; }
 @media (max-width: 620px) {
   .vehicle-year-filter input { max-width: none; }
 }
+
+.calc-modes { @apply mb-5 flex flex-wrap gap-2; }
+.calc-modes button[aria-pressed="true"] { @apply border-accent bg-emerald-50 text-accent; }
+.calc-form { @apply grid gap-4; }
+.calc-template, .calc-option-fields { @apply mt-4; }
+.calc-template-picker { @apply mb-4 grid grid-cols-2 items-end gap-3; }
+.calc-template-picker .catalog-search { max-width: none; }
+.calc-lines > .button-secondary { @apply mt-3; }
+.calc-submit { @apply flex flex-wrap items-center gap-3; }
+.calc-help { @apply my-2 text-sm text-muted; }
+.calc-results { @apply mt-5; }
+.calc-metrics { @apply my-4 grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3; }
+.calc-metrics div { @apply rounded-lg border border-line bg-[#f6f9f8] p-3; }
+.calc-metrics dt { @apply text-sm font-medium text-muted; }
+.calc-metrics dd { @apply mt-1 text-lg font-semibold tabular-nums; overflow-wrap: anywhere; }
+.calc-shortage { @apply my-4 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900; }
+.calc-film, .calc-result-block { @apply mt-4 border-t border-line pt-4; }
+.calc-film h3, .calc-result-block h3 { @apply font-semibold; }
+.calc-detail { @apply my-3 rounded-lg border border-line px-3 py-2; }
+.calc-detail summary { @apply cursor-pointer text-sm font-semibold; }
+.calc-unplaced { @apply border-amber-200 bg-amber-50 text-amber-900; }
+.calc-unplaced ul { @apply my-2 ml-5 list-disc text-sm; }
+.calc-cut-sheet {
+  position: relative;
+  width: min(100%, 23rem);
+  min-height: 3rem;
+  max-height: 18rem;
+  background: #e9eeeb;
+  border: 1px solid #b5c4be;
+}
+.calc-cut-piece, .calc-cut-offcut { position: absolute; }
+.calc-cut-piece { border: 1px solid #076452; background: #2ca58b; }
+.calc-cut-offcut { border: 1px dashed #4d6259; background: #f5fcf8; }
+@media (max-width: 620px) {
+  .calc-template-picker { grid-template-columns: minmax(0, 1fr); }
+}

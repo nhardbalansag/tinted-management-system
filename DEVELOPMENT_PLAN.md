@@ -41,6 +41,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM3.3 | References and editing | Save notes and an optional HTTPS image link. Keep existing measurement IDs during edits, reject stale updates, and protect referenced catalog records. |
 | TM3.4 | Verification | Verify the owner-only API, migration, desktop and narrow UI, lint, type checks, tests and production build. |
 
+## TM4 · Material calculation engine
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM4.1 | Inputs and area | Estimate saved vehicle windows or custom dimensions. Support optional windows, different films, quantity, per-edge allowances and wastage. Report measured glass, padded cuts and catalog cost separately. |
+| TM4.2 | Stock layouts | Use rectangular shelf packing with each roll’s width and available length. Honor optional rotation and remnant preference, show placement and offcut dimensions, and surface any unplaced pieces. |
+| TM4.3 | Actual usage and consumables | Price measured roll usage and whole remnants with inventory costs. Allocate consumables by oldest receipt first and report shortages. Calculation leaves inventory balances as recorded. |
+| TM4.4 | Verification | Verify the authenticated API, deterministic costing and packing, desktop and narrow workflows, lint, type checks, tests and production build. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

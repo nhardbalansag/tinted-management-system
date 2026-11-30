@@ -8,8 +8,8 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
-  CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
-  Material, MaterialInput, ReceiptInput, StockMovementInput, SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
+  ActualCalculation, CalculatorOptions, CatalogPage, InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventorySummary,
+  Material, MaterialInput, PlannedCalculation, ReceiptInput, StockMovementInput, SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
 import { createOwner } from '../apps/api/src/auth.js';
@@ -17,8 +17,11 @@ import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users, vehicleWindows,
+  inventoryLots, materialCategories, materials, purchases, sessions, settings, stockMovements, units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
+
+import { recordReceipt } from '../apps/api/src/inventory/service.js';
+import { getVariant, saveVariant } from '../apps/api/src/vehicles/service.js';
 
 const origin = 'http://127.0.0.1:5173';
 const credentials = { email: 'owner@example.test', password: 'a test-only passphrase' };
@@ -563,5 +566,72 @@ describe('vehicle measurement catalog', () => {
     expect(connection.db.select().from(vehicleWindows).all()).toEqual([]);
     expect((await call('/vehicles/models/' + modelId, 'DELETE')).status).toBe(204);
     expect((await call('/vehicles/makes/' + makeId, 'DELETE')).status).toBe(204);
+  }, 15000);
+});
+
+describe('material calculator API', () => {
+  it('estimates saved and custom windows and prices actual usage without writing inventory', async () => {
+    await createOwner(connection.db, credentials);
+    const api = await startApi();
+    expect((await api('/calculator/options')).status).toBe(401);
+    const login = await api('/auth/login', loginRequest());
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const headers = { cookie, origin, 'content-type': 'application/json' };
+    const estimate = (body: object) => api('/calculator/estimate', { method: 'POST', headers, body: JSON.stringify(body) });
+    const film = connection.db.insert(materials).values({
+      code: 'CALC-01', name: 'Calculator film', categoryId: 1, brand: '', kind: 'film', stockUnit: 'mm',
+      purchaseUnit: 'roll', purchaseQuantityBase: 30000, purchaseCostCentavos: 900000,
+      filmType: 'ceramic', rollWidthMm: 1520, vltBasisPoints: 2000,
+    }).returning({ id: materials.id }).get();
+    const solution = connection.db.insert(materials).values({
+      code: 'CALC-02', name: 'Calculator solution', categoryId: 2, brand: '', kind: 'supply', stockUnit: 'ml',
+      purchaseUnit: 'l', purchaseQuantityBase: 5000, purchaseCostCentavos: 40000,
+    }).returning({ id: materials.id }).get();
+    recordReceipt(connection.db, {
+      requestId: randomUUID(), source: 'opening', supplierId: null, reference: '', note: 'Calculator stock fixture', receivedOn: '2026-11-30',
+      lines: [
+        { materialId: film.id, widthMm: 1520, quantityBase: 30000, rollCount: 1, costCentavos: 900000 },
+        { materialId: solution.id, widthMm: null, quantityBase: 5000, rollCount: 1, costCentavos: 40000 },
+      ],
+    });
+    const make = connection.db.insert(vehicleMakes).values({ name: 'Test Make' }).returning({ id: vehicleMakes.id }).get();
+    const model = connection.db.insert(vehicleModels).values({ name: 'Test Model', makeId: make.id }).returning({ id: vehicleModels.id }).get();
+    const glass = { name: 'Front sides', widthMm: 700, heightMm: 500, quantity: 2, allowanceMm: 10, filmId: film.id };
+    const saved = saveVariant(connection.db, {
+      modelId: model.id, name: '', generation: '', yearFrom: 2025, yearTo: 2026, body: 'sedan', imageUrl: '', notes: '',
+      windows: [
+        { ...glass, id: null, position: 'frontSide', optional: false, vltBasisPoints: 2000 },
+        { ...glass, id: null, name: 'Optional glass', position: 'custom', optional: true, vltBasisPoints: 2000 },
+      ],
+    });
+    const variant = getVariant(connection.db, saved.id);
+    const options: CalculatorOptions = await api('/calculator/options', { headers }).then((response) => response.json());
+    const roll = options.rolls[0]!;
+    expect(roll).toMatchObject({ materialId: film.id, widthMm: 1520, availableBase: 30000 });
+    expect(options.supplies[0]).toMatchObject({ id: solution.id, stockUnit: 'ml' });
+
+    const policy = { supplies: [{ materialId: solution.id, quantityBase: 200 }], wasteBasisPoints: 1000, useRemnants: true, minOffcutEdgeMm: 50 };
+    const selection = { windowId: variant.windows[0]!.id, filmId: film.id, allowRotation: false };
+    const response = await estimate({ mode: 'template', ...policy, templateId: saved.id, windows: [selection] });
+    expect(response.status).toBe(200);
+    const planned: PlannedCalculation = await response.json();
+    expect(planned).toMatchObject({ mode: 'template', stockCostCentavos: 18760, areaWithWasteMm2: 823680 });
+    expect(planned.films[0]?.plans[0]).toMatchObject({ id: roll.id, drawLengthMm: 572, pieces: [{ name: glass.name }, { name: glass.name }] });
+    expect((await estimate({ mode: 'template', ...policy, templateId: saved.id, windows: [{ ...selection, windowId: 9999 }] })).status).toBe(400);
+
+    const custom: PlannedCalculation = await estimate({
+      mode: 'custom', ...policy, windows: [{ ...glass, allowRotation: false, widthMm: 1800 }],
+    }).then((reply) => reply.json());
+    expect(custom).toMatchObject({ mode: 'custom', stockCostCentavos: null });
+    expect(custom.films[0]?.unplaced).toHaveLength(2);
+    expect(custom.catalogCostCentavos).toBeGreaterThan(0);
+
+    const usage = { type: 'roll', id: roll.id, lengthMm: 1234 };
+    const actual: ActualCalculation = await estimate({ mode: 'actual', film: [usage], supplies: policy.supplies })
+      .then((reply) => reply.json());
+    expect(actual).toMatchObject({ mode: 'actual', stockCostCentavos: 38620, film: [{ costCentavos: 37020 }] });
+    expect((await estimate({ mode: 'actual', film: [usage, usage], supplies: [] })).status).toBe(400);
+    expect(connection.db.select().from(stockMovements).all()).toHaveLength(2);
+    expect(connection.db.select().from(inventoryLots).all().map(({ quantityBase }) => quantityBase)).toEqual([30000, 5000]);
   }, 15000);
 });

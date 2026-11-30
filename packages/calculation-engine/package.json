@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "dependencies": { "@tint/shared-types": "0.1.0" },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

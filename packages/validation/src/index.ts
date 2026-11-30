@@ -18,3 +18,5 @@ export * from './materials.js';
 export * from './inventory.js';
 
 export * from './vehicles.js';
+
+export * from './calculator.js';

@@ -18,6 +18,12 @@ A vehicle variant can describe one model year or an inclusive range. Window dime
 
 Templates support installation notes and an optional HTTPS image link. Verify dimensions against the actual vehicle before cutting.
 
+The calculator totals measured glass area before adding cutting allowances. Padded dimensions add the allowance to both sides of each axis. The catalog estimate multiplies padded area by the selected waste rate and prices it from the catalog roll’s cost and area. The stock plan packs rectangular cuts using purchased roll dimensions and applies the waste percentage as an extra length buffer per roll, rounded up to a millimeter.
+
+Each piece keeps its measured orientation unless rotation is enabled. The shelf layout tries available remnants of the assigned film first when enabled, then minimizes added roll length at each placement. It identifies shelf gaps that meet both minimum offcut edges. The layout is a packing estimate. Review the physical film direction and stock before cutting.
+
+Roll draw uses the difference in the lot’s carrying value before and after the estimated length. A selected remnant uses its full carrying value. Consumables draw from the oldest available receipt first, with the lot number breaking ties. A plan with an unplaced piece or a supply shortage has an incomplete stock cost. Calculations leave the stock ledger intact.
+
 Draft quotes use current prices and requirements. Issued versions preserve prices, costs and calculation inputs. A customer quotation includes customer-facing prices, coverage, terms and warranty. The owner version includes internal costs, supplier and profit information.
 
 Markup divides profit by cost. Margin divides profit by selling price. Discounts affect the final price and resulting margin. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.

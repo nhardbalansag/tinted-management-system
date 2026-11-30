@@ -9,13 +9,13 @@ import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
+import { calculatorKey } from '../features/calculator/calculator-page.js';
 import { inventoryKey } from '../features/inventory/inventory-api.js';
 import { catalogKey } from '../features/materials/catalog-api.js';
 import { vehicleKey } from '../features/vehicles/vehicle-api.js';
 import { logout, sessionKey, workspaceSettingsKey } from '../lib/api.js';
 
 const operations = [
-  { name: 'Calculator', icon: Calculator },
   { name: 'Services', icon: Wrench },
 ];
 const business = [
@@ -70,6 +70,9 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/vehicles" onClick={onNavigate} title="Vehicles" aria-label="Vehicles">
             <Car size={18} aria-hidden="true" /><span className="nav-label">Vehicles</span>
           </NavLink>
+          <NavLink className="nav-item" to="/calculator" onClick={onNavigate} title="Calculator" aria-label="Calculator">
+            <Calculator size={18} aria-hidden="true" /><span className="nav-label">Calculator</span>
+          </NavLink>
         </PlannedItems>
         <PlannedItems label="Business · planned" items={business} />
         <div className="nav-group nav-footer">
@@ -86,7 +89,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({
@@ -97,6 +100,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
       queryClient.removeQueries({ queryKey: catalogKey });
       queryClient.removeQueries({ queryKey: inventoryKey });
       queryClient.removeQueries({ queryKey: vehicleKey });
+      queryClient.removeQueries({ queryKey: calculatorKey });
       queryClient.setQueryData(sessionKey, null);
     },
   });

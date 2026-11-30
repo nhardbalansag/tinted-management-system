@@ -7,6 +7,7 @@
     "outDir": "dist",
     "declaration": true
   },
+  "references": [{ "path": "../shared-types" }],
   "include": [
     "src"
   ]

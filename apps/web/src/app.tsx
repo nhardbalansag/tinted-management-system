@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes } from 'react-router';
+import { CalculatorPage } from './features/calculator/calculator-page.js';
 import { Dashboard } from './features/dashboard.js';
 import { InventoryLayout } from './features/inventory/inventory-layout.js';
 import { LotsView, MovementsView, ReceiptsView, RemnantsView, StockView } from './features/inventory/inventory-views.js';
@@ -59,6 +60,7 @@ export function App() {
           <Route path="makes" element={<MakeDirectory />} />
           <Route path="models" element={<ModelDirectory />} />
         </Route>
+        <Route path="calculator" element={<CalculatorPage />} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
