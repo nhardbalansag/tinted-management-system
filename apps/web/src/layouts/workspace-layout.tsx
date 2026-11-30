@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes, Calculator, Car, ChartColumnIncreasing, ChartNoAxesCombined, ClipboardList, FileText, Layers3,
-  LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, Users, Wrench, X,
+  LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, TrendingUp, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
@@ -64,6 +64,9 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           <NavLink className="nav-item" to="/reports" onClick={onNavigate} title="Reports" aria-label="Reports">
             <ChartNoAxesCombined size={18} aria-hidden="true" /><span className="nav-label">Reports</span>
           </NavLink>
+          <NavLink className="nav-item" to="/forecast" onClick={onNavigate} title="Forecast" aria-label="Forecast">
+            <TrendingUp size={18} aria-hidden="true" /><span className="nav-label">Forecast</span>
+          </NavLink>
         </div>
         <div className="nav-group nav-footer">
           <NavLink className="nav-item" to="/settings" onClick={onNavigate} title="Settings" aria-label="Settings">
@@ -79,7 +82,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', reports: 'Reports', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', reports: 'Reports', forecast: 'Forecast', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
   const queryClient = useQueryClient();
   const signOut = useMutation({

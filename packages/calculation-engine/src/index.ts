@@ -6,3 +6,5 @@ export * from './inventory.js';
 export * from './calculator.js';
 
 export * from './pricing.js';
+
+export * from './forecast.js';

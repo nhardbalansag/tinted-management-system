@@ -14,6 +14,7 @@ import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionKey } from './lib/api.js';
 
 const Dashboard = lazy(() => import('./features/dashboard.js').then((module) => ({ default: module.Dashboard })));
+const ForecastPage = lazy(() => import('./features/finance/forecast-page.js').then((module) => ({ default: module.ForecastPage })));
 const ReportsPage = lazy(() => import('./features/finance/reports-page.js').then((module) => ({ default: module.ReportsPage })));
 const PurchasePaymentsPage = lazy(() => import('./features/finance/supplier-page.js').then((module) => ({ default: module.PurchasePaymentsPage })));
 const FinanceLayout = lazy(() => import('./features/finance/cash-page.js').then((module) => ({ default: module.FinanceLayout })));
@@ -132,6 +133,9 @@ export function App() {
         )} />
         <Route path="reports" element={(
           <Suspense fallback={<p className="catalog-empty" role="status">Loading reports…</p>}><ReportsPage /></Suspense>
+        )} />
+        <Route path="forecast" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading forecast…</p>}><ForecastPage /></Suspense>
         )} />
         <Route path="settings" element={<WorkspaceSettings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

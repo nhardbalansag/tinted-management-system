@@ -104,6 +104,14 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM10.3 | Inventory and business performance | Report historical stock value, stock purchases, net usage, wastage, profitability, outstanding completed-job balances and quotation conversion. Use live figures on the owner dashboard. |
 | TM10.4 | Verification | Verify TM9 upgrade, owner-only access, historical reporting, settlement limits and reconciliation. Check desktop and narrow workflows and run lint, type checks, tests and the production build. |
 
+## TM11 · Financial forecasting
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM11.1 | Contribution and vehicle targets | Calculate contribution, break-even vehicles and vehicles needed for monthly target profit in integer centavos. Handle zero and negative contribution and round targets up to whole vehicles. |
+| TM11.2 | Monthly and annual simulations | Use editable PHP assumptions, compound monthly changes in volume and reconcile the first 12 months to annual revenue, costs and operating profit. Make example inputs identifiable. |
+| TM11.3 | Verification | Match the documented ₱3,500 selling price scenario and test declining volume, unreachable targets, exact rounding and supported input ranges. Verify the compiled owner workspace on desktop and narrow displays. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

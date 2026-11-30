@@ -177,7 +177,10 @@ export function ReportsPage() {
   }
 
   return <div className="catalog-workspace report-workspace">
-    <div className="page-heading"><div><h1>Financial reports</h1><p>Review shop performance by business date.</p></div></div>
+    <div className="page-heading">
+      <div><h1>Financial reports</h1><p>Review shop performance by business date.</p></div>
+      <Link to="/forecast" className="button-secondary">Financial forecast</Link>
+    </div>
     <form className="card report-filter" onSubmit={apply}>
       <Field label="From date"><input name="from" type="date" required defaultValue={range.from} /></Field>
       <Field label="Through date"><input name="to" type="date" required defaultValue={range.to} /></Field>

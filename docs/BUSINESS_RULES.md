@@ -36,7 +36,7 @@ Service pricing uses current catalog replacement costs for film and consumables.
 
 Pricing uses the exact vehicle override first, then the package rule, then the shop default. Markup multiplies cost by one plus the markup percentage. Target margin divides cost by one minus the margin percentage. Fixed profit adds the target pesos. Manual pricing uses the entered price. Round the list price to the configured increment, then apply the percentage or fixed discount. The discount limit triggers a warning. A fixed discount larger than the list price is rejected.
 
-Profit is the discounted selling price less the service cost. Actual markup divides that profit by cost. Actual margin divides it by the discounted selling price. A zero denominator yields an undefined percentage. The preview warns below cost and below the configured minimum profit. Forecasts use explicit sales volume, average selling price, direct variable cost and fixed expenses.
+Profit is the discounted selling price less the service cost. Actual markup divides that profit by cost. Actual margin divides it by the discounted selling price. A zero denominator yields an undefined percentage. The preview warns below cost and below the configured minimum profit.
 
 One job order references the approved version of a quotation. Conversion uses the issued service measurements, waste and supply quantities with the currently unreserved stock. Conversion and replanning can hold part of the requirement when stock is short. Reservations block competing use while those quantities stay in the physical inventory valuation.
 
@@ -57,6 +57,10 @@ Reports use inclusive Asia/Manila business dates. A job sale and its actual dire
 Closing stock value uses signed stock movements through the end date and includes reusable remnants. Material usage deducts the value of offcuts saved. Purchase, usage and loss activity use the stock posting date. Receivables include previously completed jobs and customer settlements through the end date. Quotation conversion counts each first issue in the selected range and uses the latest issued version and decision as of the end date.
 
 Service profitability allocates actual material cost using quoted material cost, then selling price, then equal shares. Film profitability uses measured consumption after offcut credits. It allocates job sales and other costs by each film's net cost, with equal shares when all film costs are zero. Vehicle body groupings use issued snapshots where available.
+
+Forecast contribution per vehicle is the average selling price less average variable cost. Monthly operating profit is contribution times projected vehicles, less monthly fixed expenses. Break-even and target vehicle counts use the smallest whole number that covers fixed expenses and the selected profit target. When the required contribution is positive and contribution per vehicle is zero or negative, the corresponding count is unreachable.
+
+The first month uses the entered vehicle count. Later months compound the monthly change from that starting count and round each resulting count to the nearest whole vehicle, with half rounded up. The annual totals sum all 12 monthly results. Prices, variable costs per vehicle and fixed monthly expenses are constant. Forecasts use entered assumptions and exclude tax and unentered expenses.
 
 A customer profile requires a name. Contact details, address and notes are optional, and profiles can share a name, email or phone. A customer vehicle requires a make and model. Its plate is optional and is stored in uppercase without spaces or hyphens. A nonblank plate identifies one vehicle per customer. A vehicle can link a saved measurement template, and an entered model year must fit the template's year range when saving that vehicle.
 

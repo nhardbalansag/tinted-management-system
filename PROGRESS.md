@@ -147,8 +147,17 @@ Payments and refunds record cash movements and keep job sales separate. Correcte
 
 Earlier quotations with no saved vehicle body appear as Unclassified. Prior supplier payments can be entered using their original dates. The production build retained two upstream Zod annotation warnings.
 
+## TM11 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM11.1 Contribution and vehicle targets | PASS | The documented example showed ₱1,500 contribution per vehicle, break-even at 10 vehicles and 44 vehicles to reach the ₱50,000 monthly profit target. Tests verified exact centavos, whole-vehicle rounding and unreachable targets at zero or negative contribution. |
+| TM11.2 Monthly and annual simulations | PASS | At 30 vehicles per month, the example projected ₱105,000 first-month revenue, ₱30,000 first-month operating profit and ₱360,000 annual operating profit. In the browser, changing monthly volume by +5% produced 51 vehicles in month 12. Changing it by −10% produced 9 vehicles and a ₱1,500 operating loss in that month. |
+| TM11.3 Verification | PASS | Lint, type checks, all 43 tests and the production build passed. Drizzle regeneration found no schema changes and npm audit found zero known vulnerabilities. Desktop and 390 px checks confirmed owner sign-in, forecast navigation, numeric validation, the profit chart and the scrollable 12-month table. |
+
+Forecasts use page-local assumptions and constant prices, variable costs per vehicle and fixed monthly expenses. The production build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM11 Financial forecasting
 - [ ] TM12 Security and reliability
 - [ ] TM13 CNC integration
 - [ ] TM14 Production readiness

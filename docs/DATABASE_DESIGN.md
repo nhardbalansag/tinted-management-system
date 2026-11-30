@@ -113,8 +113,12 @@ Finance writes use immediate transactions and shared retry keys. SQL guards prot
 
 Settlement rows are immutable and share the finance retry mechanism. The existing quotation snapshot adds an optional frozen vehicle body for newly issued versions. The report API reads the source tables in one transaction. It derives historical stock value from signed stock movements and uses source job and expense reversals in their own periods.
 
+## TM11 forecasting
+
+The browser calculates each forecast from the current page inputs using the shared calculation package. Forecast assumptions are held in page state.
+
 ## Future data domains
 
-- TM11–TM13 add forecasting, auditing and cutting plans.
+- TM12 and TM13 add auditing and cutting plans.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

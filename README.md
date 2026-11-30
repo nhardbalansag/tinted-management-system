@@ -77,6 +77,12 @@ Open **Reports**, set the inclusive business date range and choose daily, weekly
 
 Sales and actual material and labor costs follow completed jobs and dated reversals. Enter paid operating expenses separately from costs already posted on jobs. Inventory value and completed-job receivables are snapshots through the selected end date. The dashboard shows month-to-date performance and current stock alerts.
 
+## Forecast profit and break-even
+
+Open **Forecast** from the sidebar or **Financial reports**. Enter monthly fixed expenses, average selling price and variable cost per vehicle, target monthly operating profit, and the first month's vehicle count. Use a monthly volume change to model growth or decline. Load the labeled example to try the calculation.
+
+The simulator updates the first-month and annual totals, minimum vehicle counts, profit chart and monthly detail as you edit the inputs. Prices and costs stay constant in the projection. Assumptions stay in the open page and projections exclude tax and any expenses you leave out.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.
