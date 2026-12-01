@@ -188,3 +188,7 @@ The exports describe rectangular blanks in millimetres. AutoTint lists machine i
 | TM14.4 Operations and release | PASS | Lint, type checks, all 53 tests and the production build passed from the clean archive. Drizzle reported no schema changes and npm audit found zero known vulnerabilities. Desktop checks verified that Materials, Inventory and Vehicles load and preserve sidebar state. At a 390 px viewport, mobile navigation opened Reports and reload preserved the route without horizontal page overflow. |
 
 TM0 through TM14 are complete. Deployment was verified with synthetic data on an isolated Windows installation. Live shop configuration remains a rollout step. The build retained two upstream Zod annotation warnings, and the native SQLite dependency still brings in the deprecated `prebuild-install` helper. [Deployment and recovery guide](docs/DEPLOYMENT.md)
+
+### Vercel frontend output
+
+Fixed `STATIC_BUILD_NO_OUT_DIR` by setting the Vercel output to `apps/web/dist`. Lint, type checks, all 53 tests and the production build passed. Confirmed the configured directory contains the generated `index.html` and JavaScript assets. Authenticated shop workflows require the Express API and its persistent SQLite database.
