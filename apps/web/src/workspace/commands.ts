@@ -16,10 +16,14 @@ import { localRouter } from './router.js';
 import { WorkspaceConflict } from './storage.js';
 
 type Register = Parameters<typeof createMaterialsRouter>;
-const groups: Record<string, (...args: Register) => void> = {
+const groups: Record<string, (...args: Register) => unknown> = {
   calculator: createCalculatorRouter, customers: createCustomersRouter, finances: createFinanceRouter,
   inventory: createInventoryRouter, 'job-orders': createJobsRouter, materials: createMaterialsRouter,
   services: createServicesRouter, vehicles: createVehiclesRouter,
+  async 'vehicle-reference'(db, router) {
+    const { registerVehicleReference } = await import('./vehicle-reference.js');
+    registerVehicleReference(db, router);
+  },
   quotations(db, router) {
     createQuotationsRouter(db, router, async (...args) => {
       const { renderQuotationPdf } = await import('./pdf.js');
@@ -57,10 +61,10 @@ export async function runWorkspaceCommand(path: string, init?: RequestInit) {
   const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
   const readOnly = method === 'GET' || url.pathname === '/calculator/estimate' || url.pathname === '/quotations/preview';
   try {
-    return await withWorkspace((_sqlite, db) => {
+    return await withWorkspace(async (_sqlite, db) => {
       init?.signal?.throwIfAborted();
       const router = localRouter();
-      register(db, router.registrar);
+      await register(db, router.registrar);
       return router.run(method, url, body);
     }, (result) => !readOnly && result.ok);
   } catch (error) {

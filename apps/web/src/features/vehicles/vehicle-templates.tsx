@@ -160,7 +160,7 @@ export function VehicleTemplates() {
             <div className="catalog-empty">
               <span className="icon-tile"><Car size={19} aria-hidden="true" /></span>
               <strong>{q || body || yearFilter ? 'No matching vehicles' : 'No vehicle templates yet'}</strong>
-              {options.data?.models.length === 0 && <p>Add a <Link to="/vehicles/makes" className="underline">make</Link> and <Link to="/vehicles/models" className="underline">model</Link> first.</p>}
+              {options.data?.models.length === 0 && <p>Choose a vehicle from the <Link to="/vehicles/reference" className="underline">Philippine catalog</Link> or add a custom <Link to="/vehicles/makes" className="underline">make</Link> and <Link to="/vehicles/models" className="underline">model</Link>.</p>}
             </div>
           )}
           <CatalogPager data={data} onChange={setPage} />

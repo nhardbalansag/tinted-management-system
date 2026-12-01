@@ -12,6 +12,7 @@ export function VehicleLayout() {
       </div>
       <nav className="catalog-tabs" aria-label="Vehicle sections">
         <NavLink to="/vehicles" end>Templates</NavLink>
+        <NavLink to="/vehicles/reference">Philippine catalog</NavLink>
         <NavLink to="/vehicles/makes">Makes</NavLink>
         <NavLink to="/vehicles/models">Models</NavLink>
       </nav>

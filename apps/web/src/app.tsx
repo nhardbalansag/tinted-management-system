@@ -14,10 +14,12 @@ const CatalogLayout = lazy(() => import('./features/materials/catalog-layout.js'
 const CategoryDirectory = lazy(() => import('./features/materials/directories.js').then((module) => ({ default: module.CategoryDirectory })));
 const SupplierDirectory = lazy(() => import('./features/materials/directories.js').then((module) => ({ default: module.SupplierDirectory })));
 const MaterialList = lazy(() => import('./features/materials/material-list.js').then((module) => ({ default: module.MaterialList })));
+const TintPresetsPage = lazy(() => import('./features/materials/tint-presets.js').then((module) => ({ default: module.TintPresetsPage })));
 const MakeDirectory = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.MakeDirectory })));
 const ModelDirectory = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.ModelDirectory })));
 const VehicleLayout = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.VehicleLayout })));
 const VehicleTemplates = lazy(() => import('./features/vehicles/vehicle-templates.js').then((module) => ({ default: module.VehicleTemplates })));
+const VehicleReferencePage = lazy(() => import('./features/vehicles/vehicle-reference.js').then((module) => ({ default: module.VehicleReferencePage })));
 const WorkspaceSettings = lazy(() => import('./features/workspace-settings.js').then((module) => ({ default: module.WorkspaceSettings })));
 const AuditHistoryPage = lazy(() => import('./features/workspace-audit.js').then((module) => ({ default: module.AuditHistoryPage })));
 const Dashboard = lazy(() => import('./features/dashboard.js').then((module) => ({ default: module.Dashboard })));
@@ -77,6 +79,7 @@ export function App() {
         <Route index element={<Dashboard />} />
         <Route path="materials" element={<CatalogLayout />}>
           <Route index element={<MaterialList />} />
+          <Route path="tint-presets" element={<TintPresetsPage />} />
           <Route path="categories" element={<CategoryDirectory />} />
           <Route path="suppliers" element={<SupplierDirectory />} />
         </Route>
@@ -90,6 +93,7 @@ export function App() {
         </Route>
         <Route path="vehicles" element={<VehicleLayout />}>
           <Route index element={<VehicleTemplates />} />
+          <Route path="reference" element={<VehicleReferencePage />} />
           <Route path="makes" element={<MakeDirectory />} />
           <Route path="models" element={<ModelDirectory />} />
         </Route>

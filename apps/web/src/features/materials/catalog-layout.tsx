@@ -11,6 +11,7 @@ export function CatalogLayout() {
       </div>
       <nav className="catalog-tabs" aria-label="Materials sections">
         <NavLink to="/materials" end>Catalog</NavLink>
+        <NavLink to="/materials/tint-presets">Tint presets</NavLink>
         <NavLink to="/materials/categories">Categories</NavLink>
         <NavLink to="/materials/suppliers">Suppliers</NavLink>
       </nav>

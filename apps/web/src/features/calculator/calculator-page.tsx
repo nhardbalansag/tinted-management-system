@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Calculator } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router';
 import { parseDecimalUnits } from '@tint/calculation-engine';
 import { stockDisplayUnits, units } from '@tint/shared-types';
 import type { CalculatorInput, CalculatorOptions, CalculatorResult } from '@tint/shared-types';
@@ -16,7 +17,7 @@ import type { SupplyDraft, TemplateChoice, UsageDraft } from './calculator-input
 import { CalculatorResults } from './calculator-result.js';
 
 const calculatorKey = ['calculator'] as const;
-const modes = { template: 'Vehicle template', custom: 'Custom measurements', actual: 'Actual usage' } as const;
+const modes = { template: 'Vehicle template', custom: 'Custom glass', actual: 'Actual usage' } as const;
 type Mode = CalculatorInput['mode'];
 
 function optionLabel(vehicle: { makeName: string; modelName: string; name: string; yearFrom: number; yearTo: number }) {
@@ -83,7 +84,7 @@ export function CalculatorPage() {
         ? {
           mode, ...policy, supplies: usage,
           windows: custom.map((item, index) => ({
-            name: item.name.trim() || 'Window ' + (index + 1), widthMm: parseDecimalUnits(item.width, 1),
+            name: item.name.trim() || 'Glass pane ' + (index + 1), widthMm: parseDecimalUnits(item.width, 1),
             heightMm: parseDecimalUnits(item.height, 1), quantity: parseDecimalUnits(item.quantity, 0),
             allowanceMm: parseDecimalUnits(item.allowance, 0), filmId: Number(item.filmId), allowRotation: item.allowRotation,
           })),
@@ -158,11 +159,14 @@ export function CalculatorPage() {
                   change={(id, choice) => setChoices((previous) => ({ ...previous, [id]: choice }))} />}
               </div>
             )}
-            {mode !== 'actual' && !data.films.length && <p className="calc-help">Add a tint film in Materials before estimating windows.</p>}
-            {mode === 'custom' && <CustomWindows rows={custom} films={data.films}
-              add={() => { setCustom((rows) => [...rows, newCut()]); changed(); }}
-              edit={(key, values) => setCustom((rows) => patchRows(rows, key, values))}
-              remove={(key) => { setCustom((rows) => rows.filter((row) => row.key !== key)); changed(); }} />}
+            {mode !== 'actual' && !data.films.length && <p className="calc-help">Add a film in Materials or start from a <Link className="underline" to="/materials/tint-presets">tint preset</Link> before estimating.</p>}
+            {mode === 'custom' && <>
+              <p className="calc-help">Enter measured glass sizes for homes, buildings, boats, electric carts or any custom installation. Use the width and height of a rectangular blank for curved or irregular panes.</p>
+              <CustomWindows rows={custom} films={data.films}
+                add={() => { setCustom((rows) => [...rows, newCut()]); changed(); }}
+                edit={(key, values) => setCustom((rows) => patchRows(rows, key, values))}
+                remove={(key) => { setCustom((rows) => rows.filter((row) => row.key !== key)); changed(); }} />
+            </>}
             {mode === 'actual' && (
               <>
                 {!data.rolls.length && !data.remnants.length && <p className="calc-help">Receive film in Inventory to select a stock source.</p>}

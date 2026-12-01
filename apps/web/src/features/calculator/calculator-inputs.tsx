@@ -97,16 +97,28 @@ function RemoveLine({ label, remove }: { label: string; remove: () => void }) {
   </button>;
 }
 
+const glassStarters = [
+  'Home window', 'Building window', 'Storefront glass', 'Glass door', 'Glass partition',
+  'Skylight', 'Yacht cabin window', 'Boat porthole', 'Electric cart windshield', 'Electric cart side window',
+];
+
 export function CustomWindows({ rows, add, edit, remove, films }: Rows<CutDraft> & { films: CalculatorOptions['films'] }) {
   return (
     <div className="calc-lines">
       {rows.map((item, index) => (
         <fieldset className="vehicle-window" key={item.key}>
-          <legend>Window {index + 1}</legend>
+          <legend>Glass pane {index + 1}</legend>
           <div className="catalog-fields">
-            <Field label="Window name"><input maxLength={100} value={item.name} placeholder={'Window ' + (index + 1)}
+            <Field label="Glass starter">
+              <select value={glassStarters.find((label) => label === item.name) ?? ''}
+                onChange={(event) => edit(item.key, { name: event.target.value })}>
+                <option value="" disabled>Choose an optional starter</option>
+                {glassStarters.map((label) => <option value={label} key={label}>{label}</option>)}
+              </select>
+            </Field>
+            <Field label="Pane name"><input maxLength={100} value={item.name} placeholder={'Glass pane ' + (index + 1)}
               onChange={(event) => edit(item.key, { name: event.target.value })} /></Field>
-            <Field label="Tint film"><FilmSelect name={'Tint film for window ' + (index + 1)} value={item.filmId} films={films}
+            <Field label="Tint film"><FilmSelect name={'Tint film for pane ' + (index + 1)} value={item.filmId} films={films}
               required change={(filmId) => edit(item.key, { filmId })} /></Field>
             <Field label="Width (cm)"><input required inputMode="decimal" value={item.width}
               onChange={(event) => edit(item.key, { width: event.target.value })} /></Field>
@@ -119,11 +131,11 @@ export function CustomWindows({ rows, add, edit, remove, films }: Rows<CutDraft>
           </div>
           <div className="vehicle-window-actions">
             <Check label="Allow 90° rotation" value={item.allowRotation} change={(allowRotation) => edit(item.key, { allowRotation })} />
-            <RemoveLine label={'Remove window ' + (index + 1)} remove={() => remove(item.key)} />
+            <RemoveLine label={'Remove pane ' + (index + 1)} remove={() => remove(item.key)} />
           </div>
         </fieldset>
       ))}
-      <AddLine label="Add window" add={add} count={rows.length} />
+      <AddLine label="Add pane" add={add} count={rows.length} />
     </div>
   );
 }

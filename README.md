@@ -11,7 +11,19 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. The app opens the workspace saved for that browser profile and site address. A fresh browser starts with an empty workspace.
+Open the URL Vite prints. The app opens the workspace saved for that browser profile and site address. A fresh browser can browse the starter catalogs before it has shop records.
+
+## Use the starter catalogs
+
+- **Vehicles → Philippine catalog** lists makes, models, body styles and approximate Philippine market years from 2014 through 2026. Filter the list and choose **Use model** to open a measurement template for the selected year. Enter the actual glass measurements before estimating a job. Create a make or model manually for imports and other vehicles outside the catalog.
+- **Materials → Tint presets** includes automotive, architectural and marine film options. **Use preset** fills the name, type, code and an example visible light transmission (VLT). Check the product specifications and enter the roll dimensions and purchase cost. Record physically received film in Inventory.
+- **Calculator → Custom glass** estimates pre-measured panes for homes, storefronts, buildings, doors, yachts, electric carts and other installations. Choose an optional starter name and enter width, height, quantity and film for each pane.
+
+Historical models were checked against local market archives. Listings cover model families and selected body styles. The year ranges help with lookup and can span changes in body generation and window shape. [January 2014 Philippine guide](https://www.carguide.ph/2014/01/philippine-car-price-guide-january-2014.html) · [June–July 2016 Philippine guide](https://www.carguide.ph/2016/07/the-philippine-car-price-guide-june.html) · [2025 DOE Fuel Eco Run](https://prod-cms.doe.gov.ph/documents/d/guest/official-fuel-eco-run-result-pdf)
+
+Local manufacturer listings and launches informed recent coverage. [Toyota Philippines](https://toyota.com.ph/) · [Mitsubishi Motors Philippines](https://www.mitsubishi-motors.com.ph/price-list) · [Honda Cars Philippines](https://www.hondaphil.com/price-guide) · [Foton Philippines](https://foton.com.ph/zero-interest-deals) · [Suzuki Philippines](https://auto.suzuki.com.ph/pages/pricelist) · [Nissan X-Trail](https://www.nissan.ph/vehicles/new/x-trail.html) · [MG Philippines](https://mgmotor.com.ph/pricelist/) · [Omoda and Jaecoo Philippines](https://www.omodajaecoo.com/ph/)
+
+Film presets use generic names and illustrative VLT values. Check the film supplier’s compatibility guidance for the project’s glazing, including insulated units and acrylic or polycarbonate panes. [XPEL automotive film specifications](https://www.xpel.com/product-specifications) · [LLumar architectural film](https://llumar.com/en/coverage/architectural-film/) · [3M marine window films](https://www.3m.com/3M/en_US/p/c/films-sheeting/window/i/consumer/marine/)
 
 ## Upgrade an existing workspace
 
@@ -25,11 +37,11 @@ Open **Lots & rolls** to record usage, damage, wastage, returns or count decreas
 
 ## Save vehicle measurements
 
-In **Vehicles**, create a make and model, then add a template for the relevant body type and model years. Enter window sizes in centimeters, the allowance in millimeters per edge, and the quantity of matching panes. Mark optional windows and attach a tint film or a VLT when useful. Add installation notes and an HTTPS link to a reference image if available.
+In **Vehicles**, choose a model from **Philippine catalog** or create your own make and model. Open a template for the relevant body type and year. Enter window sizes in centimeters, the allowance in millimeters per edge, and the quantity of matching panes. Mark optional windows and attach a tint film or a VLT when useful. Add installation notes and an HTTPS link to a reference image if available.
 
 ## Estimate film and consumables
 
-Open **Calculator** and choose **Vehicle template**, **Custom measurements**, or **Actual usage**. Template mode starts with the saved required windows selected and lets you include optional windows or change film. Custom mode accepts window sizes in centimeters and cutting allowance in millimeters per edge. Enable 90° rotation for pieces whose film direction permits it.
+Open **Calculator** and choose **Vehicle template**, **Custom glass**, or **Actual usage**. Template mode starts with the saved required windows selected and lets you include optional windows or change film. Custom glass accepts pane sizes in centimeters and cutting allowance in millimeters per edge. Measure a rectangular film blank for curved or irregular panes. Enable 90° rotation for pieces whose film direction permits it.
 
 Review the catalog area estimate and the stock plan separately. Expand a roll or remnant to see its cut layout, stock draw and offcuts. The defaults are a 10% waste buffer and a 100 mm minimum on both offcut edges. Change either value in **Cutting options**. Actual usage prices measured roll length or whole remnants against available stock. Use **Inventory** to record stock movements.
 

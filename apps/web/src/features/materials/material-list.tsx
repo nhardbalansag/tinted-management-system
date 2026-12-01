@@ -1,5 +1,6 @@
 import { Layers3, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { decimalUnitInput } from '@tint/calculation-engine';
 import { filmTypes, materialKinds, purchaseQuantityUnit, stockDisplayUnits, units } from '@tint/shared-types';
 import type { Material, MaterialKind } from '@tint/shared-types';
@@ -76,7 +77,9 @@ export function MaterialList() {
                       {item.name}
                       <span className="catalog-cell-meta">{item.code}{item.brand ? ' · ' + item.brand : ''}</span>
                     </th>
-                    <td>{item.categoryName}<span className="catalog-cell-meta">{type}</span></td>
+                    <td>{item.categoryName}<span className="catalog-cell-meta">{type}
+                      {item.vltBasisPoints !== null && ' · ' + decimalUnitInput(item.vltBasisPoints, 2) + '% VLT'}
+                    </span></td>
                     <td className="catalog-number">
                       {formatPesos(item.purchaseCostCentavos)}
                       <span className="catalog-cell-meta">
@@ -102,7 +105,7 @@ export function MaterialList() {
             <div className="catalog-empty">
               <span className="icon-tile"><Layers3 size={19} aria-hidden="true" /></span>
               <strong>{search.trim() || kind ? 'No matching materials' : 'No materials yet'}</strong>
-              <p>{search.trim() || kind ? 'Adjust your search or material type.' : 'Add a tint film, supply, or reusable tool.'}</p>
+              <p>{search.trim() || kind ? 'Adjust your search or material type.' : <>Browse <Link to="/materials/tint-presets" className="underline">tint presets</Link> or add a material.</>}</p>
             </div>
           )}
           <CatalogPager data={data} onChange={setPage} />

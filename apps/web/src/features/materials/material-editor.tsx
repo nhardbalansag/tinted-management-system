@@ -10,6 +10,7 @@ import { materialInputSchema } from '@tint/validation';
 import { catalogKey, loadCatalogOptions, materialResource } from './catalog-api.js';
 import { CatalogDialog, catalogError, CatalogLoadError, useCatalogSave } from './catalog-controls.js';
 import { formatArea, formatPesos } from './format.js';
+import type { TintPreset } from './tint-presets-data.js';
 
 interface Draft {
   name: string;
@@ -29,12 +30,12 @@ interface Draft {
   warranty: string;
 }
 
-function initialDraft(material: Material | null): Draft {
+function initialDraft(material: Material | null, preset?: TintPreset): Draft {
   if (!material) {
     return {
-      name: '', code: '', kind: 'film', brand: '', categoryId: '', supplierId: '',
+      name: preset?.name ?? '', code: preset?.code ?? '', kind: 'film', brand: '', categoryId: '', supplierId: '',
       stockUnit: 'mm', purchaseUnit: 'roll', cost: '', quantity: '', threshold: '',
-      filmType: '', width: '', vlt: '', warranty: '',
+      filmType: preset?.filmType ?? '', width: '', vlt: preset ? String(preset.vlt) : '', warranty: '',
     };
   }
   return {
@@ -70,15 +71,15 @@ const numericFields: Partial<Record<keyof MaterialInput, string>> = {
   warrantyMonths: 'Warranty',
 };
 
-export function MaterialEditor({ material, close, saved }: {
-  material: Material | null; close: () => void; saved: () => void;
+export function MaterialEditor({ material, preset, close, saved }: {
+  material: Material | null; preset?: TintPreset; close: () => void; saved: () => void;
 }) {
   const options = useQuery({
     queryKey: [...catalogKey, 'options'],
     queryFn: ({ signal }) => loadCatalogOptions(signal),
     retry: false,
   });
-  const [draft, setDraft] = useState(() => initialDraft(material));
+  const [draft, setDraft] = useState(() => initialDraft(material, preset));
   const [error, setError] = useState('');
   const save = useCatalogSave(materialResource, material?.id, saved);
 
@@ -155,6 +156,7 @@ export function MaterialEditor({ material, close, saved }: {
       {options.isError && <CatalogLoadError error={options.error} retry={() => void options.refetch()} />}
       {options.data && (
         <form onSubmit={submit}>
+          {preset && <p className="vehicle-detail-caption">Enter the purchased roll’s width, length and cost. Update the VLT from the product specification.</p>}
           <div className="catalog-fields">
             <Field label="Material name">
               <input required maxLength={120} value={draft.name} onChange={(event) => change('name', event.target.value)} />

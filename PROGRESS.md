@@ -200,3 +200,10 @@ The Vercel build now serves the React app as static files. The browser runs the 
 - Lint, type checks, all 55 tests and the production build passed. Automated checks rejected conflicting browser saves, preserved records after an invalid import and verified that a legacy import keeps shop records while clearing credentials.
 - Built-app browser checks covered supplier creation, persistence across reload, backup download and restore, and report navigation at 390 px. A synthetic legacy backup restored ₱1,800 sales and ₱1,230 operating profit. Customer and owner PDF downloads both produced valid PDF files.
 - The original server remains available for legacy recovery and regression checks. The production build retains two upstream Zod annotations and reports the on-demand PDF chunk above 500 kB.
+
+## Starter catalogs and custom glass
+
+- Added a bundled Philippine vehicle catalog with 528 make-and-model pairs across 48 makes, represented by 542 body and year entries from 2014 through 2026. Selecting a model and year opens a workspace template. A regression test verified that reopening a model preserves existing measurements and reuses make and model records regardless of letter case.
+- Added 33 generic tint presets for vehicle, architectural and marine work. The editor fills the film name, code, type and example VLT. Roll dimensions and costs come from the purchased product.
+- Added named starters for custom panes in Calculator, including house and building glass, doors, yachts and electric carts. The browser check saved a synthetic 35% film and calculated 2.00 m² and ₱394.74 for a 100 × 200 cm glass door at zero waste. It also confirmed the 2026 Honda Prelude filters and template flow and the four marine tint presets.
+- Lint, type checks, all 56 tests and the static production build passed. Vercel serves the catalogs with the React app. The build retains two upstream Zod annotations and the on-demand PDF chunk size warning.
