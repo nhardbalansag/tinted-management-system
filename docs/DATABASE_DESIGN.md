@@ -117,8 +117,14 @@ Settlement rows are immutable and share the finance retry mechanism. The existin
 
 The browser calculates each forecast from the current page inputs using the shared calculation package. Forecast assumptions are held in page state.
 
+## TM12 audit and recovery
+
+`audit_logs` records a timestamp, owner or system actor, an action, a record type, and optional primary and related identifiers. The log retains identifiers for deleted records. SQL guards block edits, deletes and replacement of existing audit entries. SQLite triggers record primary business changes in the same transaction. Validated authentication and recovery operations add their own events using the same metadata.
+
+The audit migration sets the Tint Shop application marker. A standalone backup uses DELETE journaling and clears session rows and unused pages from the snapshot. Restore checks the migration lineage, schema marker, database integrity and foreign keys, applies any compatible pending migrations, clears sessions again and appends a restored event. The new database is published under a fresh filename. The application uses WAL, foreign-key checking, full synchronous commits and untrusted schema mode when opening the workspace database.
+
 ## Future data domains
 
-- TM12 and TM13 add auditing and cutting plans.
+- TM13 adds cutting plans.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

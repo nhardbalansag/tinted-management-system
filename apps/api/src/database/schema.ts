@@ -41,3 +41,5 @@ export * from './quotations-schema.js';
 export * from './jobs-schema.js';
 
 export * from './finance-schema.js';
+
+export * from './audit-schema.js';

@@ -83,6 +83,21 @@ Open **Forecast** from the sidebar or **Financial reports**. Enter monthly fixed
 
 The simulator updates the first-month and annual totals, minimum vehicle counts, profit chart and monthly detail as you edit the inputs. Prices and costs stay constant in the projection. Assumptions stay in the open page and projections exclude tax and any expenses you leave out.
 
+## Review audit history and recover the workspace
+
+Open **Settings → Audit history** to review account and shop activity by record type. History begins when the audit migration is applied. Log entries contain the actor, action, time and record identifiers.
+
+Use **Settings → Download database backup** and confirm the current owner password. Run `npm run db:backup` to write a timestamped file under `backups/`. The command also accepts a destination path.
+
+```sh
+npm run db:backup -- "backups/shop.sqlite"
+npm run db:restore -- "backups/shop.sqlite" "path/to/recovered.sqlite"
+```
+
+These snapshots contain customer records, financial records and the owner password hash. Keep them in private, encrypted storage. Use a local filesystem with hard-link support for command-line destinations. Restore requires a new destination filename and a Tint Shop snapshot from TM12 or later. The command validates and publishes the recovered file before reporting success.
+
+Set `DATABASE_PATH` to the recovered file. Use a separate `PORT` and matching `PUBLIC_ORIGIN` to verify owner sign-in, inventory, jobs and balances in an isolated instance. Then stop the regular instance and configure it to use the recovered path. Restore requires a fresh sign-in with the password from the backup. To reset that password, point `DATABASE_PATH` at the intended database and run `npm run owner:reset-password` in an interactive terminal. The reset revokes every existing session.
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type { HealthStatus } from '@tint/shared-types';
 import { signInSchema } from '@tint/validation';
-import { getSessionOwner, revokeSession, SESSION_DURATION_MS, signInOwner } from './auth.js';
+import { AuthenticationBusy, getSessionOwner, SESSION_DURATION_MS, signInOwner, signOutOwner } from './auth.js';
 import { createCalculatorRouter } from './calculator/routes.js';
 import { createCustomersRouter } from './customers/routes.js';
 import type { DatabaseConnection } from './database/connection.js';
@@ -17,6 +17,7 @@ import { createMaterialsRouter } from './materials/routes.js';
 import { createQuotationsRouter } from './quotations/routes.js';
 import { createServicesRouter } from './services/routes.js';
 import { createVehiclesRouter } from './vehicles/routes.js';
+import { createWorkspaceRouter } from './workspace/routes.js';
 
 interface AppOptions {
   connection: DatabaseConnection;
@@ -71,6 +72,9 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
   api.use('/quotations', requireOwner, express.json({ limit: '48kb' }), createQuotationsRouter(db));
   api.use('/job-orders', requireOwner, express.json({ limit: '96kb' }), createJobsRouter(db));
   api.use('/finances', requireOwner, express.json({ limit: '16kb' }), createFinanceRouter(db));
+  api.use('/workspace', requireOwner, express.json({ limit: '16kb' }), createWorkspaceRouter(connection, ownerFor));
+  api.use('/materials', requireOwner, express.json({ limit: '16kb' }), createMaterialsRouter(db));
+  api.use('/inventory', requireOwner, express.json({ limit: '16kb' }), createInventoryRouter(db));
   api.use(express.json({ limit: '16kb' }));
 
   api.get('/health', (_req, res) => {
@@ -104,13 +108,17 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
   });
 
   api.post('/auth/logout', (req, res) => {
-    revokeSession(db, readSessionCookie(req, cookieName));
+    signOutOwner(db, readSessionCookie(req, cookieName));
     res.clearCookie(cookieName, cookieOptions);
     res.sendStatus(204);
   });
 
+  function ownerFor(req: Request) {
+    return getSessionOwner(db, readSessionCookie(req, cookieName));
+  }
+
   function requireOwner(req: Request, res: express.Response, next: express.NextFunction) {
-    const owner = getSessionOwner(db, readSessionCookie(req, cookieName));
+    const owner = ownerFor(req);
     if (!owner) {
       res.status(401).json({ error: 'Sign in to continue.' });
       return;
@@ -123,19 +131,6 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
   api.get('/auth/session', requireOwner, (_req, res) => {
     res.json(res.locals.owner);
   });
-  api.get('/workspace/settings', requireOwner, (_req, res) => {
-    const workspace = db.select({ currency: settings.currency, timezone: settings.timezone })
-      .from(settings).get();
-    if (!workspace) {
-      res.status(503).json({ error: 'Workspace settings are unavailable.' });
-      return;
-    }
-    res.json(workspace);
-  });
-
-  api.use('/materials', requireOwner, createMaterialsRouter(db));
-  api.use('/inventory', requireOwner, createInventoryRouter(db));
-
   api.use((_req, res) => {
     res.status(404).json({ error: 'API route not found.' });
   });
@@ -157,6 +152,11 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
       next(error);
       return;
     }
+    if (error instanceof AuthenticationBusy) {
+      res.setHeader('Retry-After', '1');
+      res.status(429).json({ error: 'Authentication is busy. Try again shortly.' });
+      return;
+    }
     if (error.type === 'entity.parse.failed') {
       res.status(400).json({ error: 'The request body is not valid JSON.' });
       return;
@@ -165,7 +165,7 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
       res.status(413).json({ error: 'The request body is too large.' });
       return;
     }
-    console.error('Request failed.', error instanceof Error ? error.message : 'Unknown error');
+    console.error('Request failed.', error instanceof Error ? error.name : 'Unknown error');
     res.status(500).json({ error: 'The server could not complete the request.' });
   };
   app.use(handleError);

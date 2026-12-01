@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { InventoryLayout } from './features/inventory/inventory-layout.js';
 import { LotsView, MovementsView, ReceiptsView, RemnantsView, ReservationsView, StockView } from './features/inventory/inventory-views.js';
@@ -9,10 +9,11 @@ import { MaterialList } from './features/materials/material-list.js';
 import { SignIn } from './features/sign-in.js';
 import { MakeDirectory, ModelDirectory, VehicleLayout } from './features/vehicles/vehicle-layout.js';
 import { VehicleTemplates } from './features/vehicles/vehicle-templates.js';
-import { WorkspaceSettings } from './features/workspace-settings.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
-import { getOwnerSession, sessionKey } from './lib/api.js';
+import { getOwnerSession, sessionExpiredEvent, sessionKey } from './lib/api.js';
 
+const WorkspaceSettings = lazy(() => import('./features/workspace-settings.js').then((module) => ({ default: module.WorkspaceSettings })));
+const AuditHistoryPage = lazy(() => import('./features/workspace-audit.js').then((module) => ({ default: module.AuditHistoryPage })));
 const Dashboard = lazy(() => import('./features/dashboard.js').then((module) => ({ default: module.Dashboard })));
 const ForecastPage = lazy(() => import('./features/finance/forecast-page.js').then((module) => ({ default: module.ForecastPage })));
 const ReportsPage = lazy(() => import('./features/finance/reports-page.js').then((module) => ({ default: module.ReportsPage })));
@@ -37,11 +38,29 @@ const LaborRatesPage = lazy(() => import('./features/services/service-settings.j
 const PricingDefaultsPage = lazy(() => import('./features/services/service-settings.js').then((module) => ({ default: module.PricingDefaultsPage })));
 
 export function App() {
+  const queryClient = useQueryClient();
   const session = useQuery({
     queryKey: sessionKey,
     queryFn: ({ signal }) => getOwnerSession(signal),
     retry: false,
+    refetchInterval: (query) => query.state.data ? 60_000 : false,
   });
+
+  useEffect(() => {
+    const expire = () => {
+      void queryClient.cancelQueries({ queryKey: sessionKey });
+      queryClient.setQueryData(sessionKey, null);
+    };
+    window.addEventListener(sessionExpiredEvent, expire);
+    return () => window.removeEventListener(sessionExpiredEvent, expire);
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (session.data !== null) return;
+    const privateQueries = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== sessionKey[0] };
+    void queryClient.cancelQueries(privateQueries);
+    queryClient.removeQueries(privateQueries);
+  }, [queryClient, session.data]);
 
   if (session.isPending) {
     return <main className="screen-state" role="status">Opening your workspace…</main>;
@@ -137,7 +156,12 @@ export function App() {
         <Route path="forecast" element={(
           <Suspense fallback={<p className="catalog-empty" role="status">Loading forecast…</p>}><ForecastPage /></Suspense>
         )} />
-        <Route path="settings" element={<WorkspaceSettings />} />
+        <Route path="settings" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading settings…</p>}><WorkspaceSettings /></Suspense>
+        )} />
+        <Route path="settings/audit" element={(
+          <Suspense fallback={<p className="catalog-empty" role="status">Loading audit history…</p>}><AuditHistoryPage /></Suspense>
+        )} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

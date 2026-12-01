@@ -1,0 +1,4141 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "7ec75b38-c195-4933-bd16-78f6297cadcb",
+  "prevId": "1525fbcb-3661-4c0a-88e6-96dea1c3778c",
+  "tables": {
+    "sessions": {
+      "name": "sessions",
+      "columns": {
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessions_expiry_idx": {
+          "name": "sessions_expiry_idx",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessions_user_id_users_id_fk": {
+          "name": "sessions_user_id_users_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "settings": {
+      "name": "settings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "settings_singleton": {
+          "name": "settings_singleton",
+          "value": "\"settings\".\"id\" = 1"
+        }
+      }
+    },
+    "users": {
+      "name": "users",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "users_owner_only": {
+          "name": "users_owner_only",
+          "value": "\"users\".\"id\" = 1"
+        }
+      }
+    },
+    "material_categories": {
+      "name": "material_categories",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "material_categories_name_idx": {
+          "name": "material_categories_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "materials": {
+      "name": "materials",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supplier_id": {
+          "name": "supplier_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "brand": {
+          "name": "brand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stock_unit": {
+          "name": "stock_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purchase_unit": {
+          "name": "purchase_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purchase_quantity_base": {
+          "name": "purchase_quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purchase_cost_centavos": {
+          "name": "purchase_cost_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "low_stock_threshold_base": {
+          "name": "low_stock_threshold_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "film_type": {
+          "name": "film_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "roll_width_mm": {
+          "name": "roll_width_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vlt_basis_points": {
+          "name": "vlt_basis_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "warranty_months": {
+          "name": "warranty_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "materials_code_idx": {
+          "name": "materials_code_idx",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "materials_category_idx": {
+          "name": "materials_category_idx",
+          "columns": [
+            "category_id"
+          ],
+          "isUnique": false
+        },
+        "materials_supplier_idx": {
+          "name": "materials_supplier_idx",
+          "columns": [
+            "supplier_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "materials_category_id_material_categories_id_fk": {
+          "name": "materials_category_id_material_categories_id_fk",
+          "tableFrom": "materials",
+          "tableTo": "material_categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "materials_supplier_id_suppliers_id_fk": {
+          "name": "materials_supplier_id_suppliers_id_fk",
+          "tableFrom": "materials",
+          "tableTo": "suppliers",
+          "columnsFrom": [
+            "supplier_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "materials_stock_unit_units_code_fk": {
+          "name": "materials_stock_unit_units_code_fk",
+          "tableFrom": "materials",
+          "tableTo": "units",
+          "columnsFrom": [
+            "stock_unit"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "materials_purchase_unit_units_code_fk": {
+          "name": "materials_purchase_unit_units_code_fk",
+          "tableFrom": "materials",
+          "tableTo": "units",
+          "columnsFrom": [
+            "purchase_unit"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "materials_kind_check": {
+          "name": "materials_kind_check",
+          "value": "\"materials\".\"kind\" IN ('film', 'supply', 'equipment')"
+        },
+        "materials_stock_unit_check": {
+          "name": "materials_stock_unit_check",
+          "value": "\"materials\".\"stock_unit\" IN ('mm', 'ml', 'piece')"
+        },
+        "materials_purchase_values_check": {
+          "name": "materials_purchase_values_check",
+          "value": "\n    typeof(\"materials\".\"purchase_quantity_base\") = 'integer' AND \"materials\".\"purchase_quantity_base\" BETWEEN 1 AND 1000000000\n    AND typeof(\"materials\".\"purchase_cost_centavos\") = 'integer' AND \"materials\".\"purchase_cost_centavos\" BETWEEN 0 AND 9000000000\n    AND (\"materials\".\"low_stock_threshold_base\" IS NULL OR (\n      typeof(\"materials\".\"low_stock_threshold_base\") = 'integer' AND \"materials\".\"low_stock_threshold_base\" BETWEEN 0 AND 1000000000\n    ))"
+        },
+        "materials_film_values_check": {
+          "name": "materials_film_values_check",
+          "value": "\n    (\"materials\".\"kind\" = 'film' AND \"materials\".\"stock_unit\" = 'mm' AND \"materials\".\"purchase_unit\" = 'roll'\n      AND \"materials\".\"film_type\" IS NOT NULL AND \"materials\".\"film_type\" IN\n        ('dyed', 'carbon', 'metallic', 'ceramic', 'nanoCeramic', 'security', 'clearHeatRejection')\n      AND typeof(\"materials\".\"roll_width_mm\") = 'integer' AND \"materials\".\"roll_width_mm\" BETWEEN 1 AND 10000\n      AND \"materials\".\"purchase_quantity_base\" <= 1000000\n      AND typeof(\"materials\".\"vlt_basis_points\") = 'integer' AND \"materials\".\"vlt_basis_points\" BETWEEN 0 AND 10000\n      AND (\"materials\".\"warranty_months\" IS NULL OR (\n        typeof(\"materials\".\"warranty_months\") = 'integer' AND \"materials\".\"warranty_months\" BETWEEN 0 AND 600\n      )))\n    OR (\"materials\".\"kind\" != 'film' AND \"materials\".\"film_type\" IS NULL AND \"materials\".\"roll_width_mm\" IS NULL\n      AND \"materials\".\"vlt_basis_points\" IS NULL AND \"materials\".\"warranty_months\" IS NULL)"
+        },
+        "materials_equipment_packing_check": {
+          "name": "materials_equipment_packing_check",
+          "value": "\n    \"materials\".\"kind\" != 'equipment' OR (\"materials\".\"stock_unit\" = 'piece' AND \"materials\".\"purchase_unit\" IN ('piece', 'pack'))"
+        },
+        "materials_supply_packing_check": {
+          "name": "materials_supply_packing_check",
+          "value": "\n    \"materials\".\"kind\" != 'supply'\n    OR (\"materials\".\"stock_unit\" = 'mm' AND \"materials\".\"purchase_unit\" IN ('mm', 'm', 'roll', 'pack'))\n    OR (\"materials\".\"stock_unit\" = 'ml' AND \"materials\".\"purchase_unit\" IN ('ml', 'l', 'pack'))\n    OR (\"materials\".\"stock_unit\" = 'piece' AND \"materials\".\"purchase_unit\" IN ('piece', 'roll', 'pack'))"
+        }
+      }
+    },
+    "suppliers": {
+      "name": "suppliers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "suppliers_name_idx": {
+          "name": "suppliers_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "units": {
+      "name": "units",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "film_remnants": {
+      "name": "film_remnants",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "lot_id": {
+          "name": "lot_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_movement_id": {
+          "name": "source_movement_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width_mm": {
+          "name": "width_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "length_mm": {
+          "name": "length_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cost_centavos": {
+          "name": "cost_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "available": {
+          "name": "available",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "film_remnants_source_movement_id_unique": {
+          "name": "film_remnants_source_movement_id_unique",
+          "columns": [
+            "source_movement_id"
+          ],
+          "isUnique": true
+        },
+        "film_remnant_lot_idx": {
+          "name": "film_remnant_lot_idx",
+          "columns": [
+            "lot_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "film_remnants_lot_id_inventory_lots_id_fk": {
+          "name": "film_remnants_lot_id_inventory_lots_id_fk",
+          "tableFrom": "film_remnants",
+          "tableTo": "inventory_lots",
+          "columnsFrom": [
+            "lot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "film_remnants_source_movement_id_stock_movements_id_fk": {
+          "name": "film_remnants_source_movement_id_stock_movements_id_fk",
+          "tableFrom": "film_remnants",
+          "tableTo": "stock_movements",
+          "columnsFrom": [
+            "source_movement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "film_remnant_values_check": {
+          "name": "film_remnant_values_check",
+          "value": "\n    typeof(\"film_remnants\".\"width_mm\") = 'integer' AND \"film_remnants\".\"width_mm\" BETWEEN 1 AND 10000\n    AND typeof(\"film_remnants\".\"length_mm\") = 'integer' AND \"film_remnants\".\"length_mm\" BETWEEN 1 AND 1000000\n    AND typeof(\"film_remnants\".\"cost_centavos\") = 'integer' AND \"film_remnants\".\"cost_centavos\" BETWEEN 0 AND 9000000000\n    AND \"film_remnants\".\"available\" IN (0, 1)"
+        }
+      }
+    },
+    "inventory_lots": {
+      "name": "inventory_lots",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "purchase_item_id": {
+          "name": "purchase_item_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity_base": {
+          "name": "quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "original_quantity_base": {
+          "name": "original_quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "original_cost_centavos": {
+          "name": "original_cost_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "inventory_lot_item_idx": {
+          "name": "inventory_lot_item_idx",
+          "columns": [
+            "purchase_item_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "inventory_lots_purchase_item_id_purchase_items_id_fk": {
+          "name": "inventory_lots_purchase_item_id_purchase_items_id_fk",
+          "tableFrom": "inventory_lots",
+          "tableTo": "purchase_items",
+          "columnsFrom": [
+            "purchase_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "inventory_lot_bounds_check": {
+          "name": "inventory_lot_bounds_check",
+          "value": "\n    typeof(\"inventory_lots\".\"original_quantity_base\") = 'integer' AND \"inventory_lots\".\"original_quantity_base\" BETWEEN 1 AND 1000000000\n    AND typeof(\"inventory_lots\".\"quantity_base\") = 'integer' AND \"inventory_lots\".\"quantity_base\" BETWEEN 0 AND \"inventory_lots\".\"original_quantity_base\"\n    AND typeof(\"inventory_lots\".\"original_cost_centavos\") = 'integer' AND \"inventory_lots\".\"original_cost_centavos\" BETWEEN 0 AND 9000000000"
+        }
+      }
+    },
+    "inventory_operations": {
+      "name": "inventory_operations",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result_id": {
+          "name": "result_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "purchase_items": {
+      "name": "purchase_items",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "receipt_id": {
+          "name": "receipt_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "material_id": {
+          "name": "material_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity_base": {
+          "name": "quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "roll_count": {
+          "name": "roll_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width_mm": {
+          "name": "width_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cost_centavos": {
+          "name": "cost_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "purchase_items_receipt_idx": {
+          "name": "purchase_items_receipt_idx",
+          "columns": [
+            "receipt_id"
+          ],
+          "isUnique": false
+        },
+        "purchase_items_material_idx": {
+          "name": "purchase_items_material_idx",
+          "columns": [
+            "material_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "purchase_items_receipt_id_purchases_id_fk": {
+          "name": "purchase_items_receipt_id_purchases_id_fk",
+          "tableFrom": "purchase_items",
+          "tableTo": "purchases",
+          "columnsFrom": [
+            "receipt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "purchase_items_material_id_materials_id_fk": {
+          "name": "purchase_items_material_id_materials_id_fk",
+          "tableFrom": "purchase_items",
+          "tableTo": "materials",
+          "columnsFrom": [
+            "material_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "purchase_item_values_check": {
+          "name": "purchase_item_values_check",
+          "value": "\n    typeof(\"purchase_items\".\"quantity_base\") = 'integer' AND \"purchase_items\".\"quantity_base\" BETWEEN 1 AND 1000000000\n    AND typeof(\"purchase_items\".\"cost_centavos\") = 'integer' AND \"purchase_items\".\"cost_centavos\" BETWEEN 0 AND 9000000000\n    AND typeof(\"purchase_items\".\"roll_count\") = 'integer' AND \"purchase_items\".\"roll_count\" BETWEEN 1 AND 100\n    AND (\"purchase_items\".\"width_mm\" IS NOT NULL OR \"purchase_items\".\"roll_count\" = 1)\n    AND (\"purchase_items\".\"width_mm\" IS NULL OR (typeof(\"purchase_items\".\"width_mm\") = 'integer' AND \"purchase_items\".\"width_mm\" BETWEEN 1 AND 10000\n      AND \"purchase_items\".\"quantity_base\" <= 1000000))"
+        }
+      }
+    },
+    "purchases": {
+      "name": "purchases",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supplier_id": {
+          "name": "supplier_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "received_on": {
+          "name": "received_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "purchases_supplier_idx": {
+          "name": "purchases_supplier_idx",
+          "columns": [
+            "supplier_id"
+          ],
+          "isUnique": false
+        },
+        "purchases_received_idx": {
+          "name": "purchases_received_idx",
+          "columns": [
+            "received_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "purchases_supplier_id_suppliers_id_fk": {
+          "name": "purchases_supplier_id_suppliers_id_fk",
+          "tableFrom": "purchases",
+          "tableTo": "suppliers",
+          "columnsFrom": [
+            "supplier_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "purchase_source_check": {
+          "name": "purchase_source_check",
+          "value": "\"purchases\".\"source\" IN ('purchase', 'opening', 'countIncrease')"
+        }
+      }
+    },
+    "stock_movements": {
+      "name": "stock_movements",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lot_id": {
+          "name": "lot_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "remnant_id": {
+          "name": "remnant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reversal_of_id": {
+          "name": "reversal_of_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "quantity_delta": {
+          "name": "quantity_delta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value_delta_centavos": {
+          "name": "value_delta_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "stock_movements_reversal_of_id_unique": {
+          "name": "stock_movements_reversal_of_id_unique",
+          "columns": [
+            "reversal_of_id"
+          ],
+          "isUnique": true
+        },
+        "stock_movement_lot_idx": {
+          "name": "stock_movement_lot_idx",
+          "columns": [
+            "lot_id",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "stock_movement_remnant_idx": {
+          "name": "stock_movement_remnant_idx",
+          "columns": [
+            "remnant_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "stock_movements_lot_id_inventory_lots_id_fk": {
+          "name": "stock_movements_lot_id_inventory_lots_id_fk",
+          "tableFrom": "stock_movements",
+          "tableTo": "inventory_lots",
+          "columnsFrom": [
+            "lot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stock_movements_remnant_id_film_remnants_id_fk": {
+          "name": "stock_movements_remnant_id_film_remnants_id_fk",
+          "tableFrom": "stock_movements",
+          "tableTo": "film_remnants",
+          "columnsFrom": [
+            "remnant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stock_movements_reversal_of_id_stock_movements_id_fk": {
+          "name": "stock_movements_reversal_of_id_stock_movements_id_fk",
+          "tableFrom": "stock_movements",
+          "tableTo": "stock_movements",
+          "columnsFrom": [
+            "reversal_of_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "stock_movement_kind_check": {
+          "name": "stock_movement_kind_check",
+          "value": "\"stock_movements\".\"kind\" IN\n    ('received', 'opening', 'countIncrease', 'used', 'damaged', 'waste', 'returned', 'countDecrease', 'remnantAdded', 'reversal')"
+        },
+        "stock_movement_target_check": {
+          "name": "stock_movement_target_check",
+          "value": "\n    ((\"stock_movements\".\"remnant_id\" IS NULL AND \"stock_movements\".\"quantity_delta\" != 0)\n      OR (\"stock_movements\".\"remnant_id\" IS NOT NULL AND \"stock_movements\".\"quantity_delta\" = 0))\n    AND ((\"stock_movements\".\"kind\" = 'reversal' AND \"stock_movements\".\"reversal_of_id\" IS NOT NULL)\n      OR (\"stock_movements\".\"kind\" != 'reversal' AND \"stock_movements\".\"reversal_of_id\" IS NULL))"
+        }
+      }
+    },
+    "vehicle_makes": {
+      "name": "vehicle_makes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "vehicle_make_name_idx": {
+          "name": "vehicle_make_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "vehicle_models": {
+      "name": "vehicle_models",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "make_id": {
+          "name": "make_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "vehicle_model_make_name_idx": {
+          "name": "vehicle_model_make_name_idx",
+          "columns": [
+            "make_id",
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "vehicle_models_make_id_vehicle_makes_id_fk": {
+          "name": "vehicle_models_make_id_vehicle_makes_id_fk",
+          "tableFrom": "vehicle_models",
+          "tableTo": "vehicle_makes",
+          "columnsFrom": [
+            "make_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "vehicle_variants": {
+      "name": "vehicle_variants",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "model_id": {
+          "name": "model_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year_from": {
+          "name": "year_from",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year_to": {
+          "name": "year_to",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "vehicle_variant_identity_idx": {
+          "name": "vehicle_variant_identity_idx",
+          "columns": [
+            "model_id",
+            "year_from",
+            "year_to",
+            "body",
+            "lower(\"generation\")",
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "vehicle_variants_model_id_vehicle_models_id_fk": {
+          "name": "vehicle_variants_model_id_vehicle_models_id_fk",
+          "tableFrom": "vehicle_variants",
+          "tableTo": "vehicle_models",
+          "columnsFrom": [
+            "model_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "vehicle_variant_years_check": {
+          "name": "vehicle_variant_years_check",
+          "value": "\n    typeof(\"vehicle_variants\".\"year_from\") = 'integer' AND typeof(\"vehicle_variants\".\"year_to\") = 'integer'\n    AND \"vehicle_variants\".\"year_from\" >= 1886 AND \"vehicle_variants\".\"year_to\" <= 2199 AND \"vehicle_variants\".\"year_from\" <= \"vehicle_variants\".\"year_to\""
+        },
+        "vehicle_variant_body_check": {
+          "name": "vehicle_variant_body_check",
+          "value": "\"vehicle_variants\".\"body\" IN ('hatchback', 'sedan', 'suv', 'mpv', 'pickup', 'van', 'truck', 'custom')"
+        },
+        "vehicle_variant_revision_check": {
+          "name": "vehicle_variant_revision_check",
+          "value": "typeof(\"vehicle_variants\".\"revision\") = 'integer' AND \"vehicle_variants\".\"revision\" > 0"
+        }
+      }
+    },
+    "vehicle_windows": {
+      "name": "vehicle_windows",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width_mm": {
+          "name": "width_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "height_mm": {
+          "name": "height_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "allowance_mm": {
+          "name": "allowance_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "optional": {
+          "name": "optional",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "film_id": {
+          "name": "film_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vlt_basis_points": {
+          "name": "vlt_basis_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "vehicle_window_variant_idx": {
+          "name": "vehicle_window_variant_idx",
+          "columns": [
+            "variant_id",
+            "sort_order"
+          ],
+          "isUnique": false
+        },
+        "vehicle_window_film_idx": {
+          "name": "vehicle_window_film_idx",
+          "columns": [
+            "film_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "vehicle_windows_variant_id_vehicle_variants_id_fk": {
+          "name": "vehicle_windows_variant_id_vehicle_variants_id_fk",
+          "tableFrom": "vehicle_windows",
+          "tableTo": "vehicle_variants",
+          "columnsFrom": [
+            "variant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_windows_film_id_materials_id_fk": {
+          "name": "vehicle_windows_film_id_materials_id_fk",
+          "tableFrom": "vehicle_windows",
+          "tableTo": "materials",
+          "columnsFrom": [
+            "film_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "vehicle_window_position_check": {
+          "name": "vehicle_window_position_check",
+          "value": "\"vehicle_windows\".\"position\" IN\n    ('windshield', 'frontSide', 'rearSide', 'rearWindshield', 'quarter', 'sunroof', 'custom')"
+        },
+        "vehicle_window_dimensions_check": {
+          "name": "vehicle_window_dimensions_check",
+          "value": "\n    typeof(\"vehicle_windows\".\"width_mm\") = 'integer' AND \"vehicle_windows\".\"width_mm\" BETWEEN 1 AND 10000\n    AND typeof(\"vehicle_windows\".\"height_mm\") = 'integer' AND \"vehicle_windows\".\"height_mm\" BETWEEN 1 AND 10000\n    AND typeof(\"vehicle_windows\".\"quantity\") = 'integer' AND \"vehicle_windows\".\"quantity\" BETWEEN 1 AND 50\n    AND typeof(\"vehicle_windows\".\"allowance_mm\") = 'integer' AND \"vehicle_windows\".\"allowance_mm\" BETWEEN 0 AND 500\n    AND \"vehicle_windows\".\"optional\" IN (0, 1)\n    AND (\"vehicle_windows\".\"vlt_basis_points\" IS NULL OR (typeof(\"vehicle_windows\".\"vlt_basis_points\") = 'integer' AND \"vehicle_windows\".\"vlt_basis_points\" BETWEEN 0 AND 10000))\n    AND typeof(\"vehicle_windows\".\"sort_order\") = 'integer' AND \"vehicle_windows\".\"sort_order\" BETWEEN 0 AND 29"
+        }
+      }
+    },
+    "labor_rates": {
+      "name": "labor_rates",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hourly_centavos": {
+          "name": "hourly_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "labor_rates_name_idx": {
+          "name": "labor_rates_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "labor_rates_amount_check": {
+          "name": "labor_rates_amount_check",
+          "value": "typeof(\"labor_rates\".\"hourly_centavos\") = 'integer' AND \"labor_rates\".\"hourly_centavos\" BETWEEN 0 AND 9000000000"
+        }
+      }
+    },
+    "pricing_defaults": {
+      "name": "pricing_defaults",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "minimum_profit_centavos": {
+          "name": "minimum_profit_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "max_discount_basis_points": {
+          "name": "max_discount_basis_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rounding_centavos": {
+          "name": "rounding_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "pricing_defaults_singleton": {
+          "name": "pricing_defaults_singleton",
+          "value": "\"pricing_defaults\".\"id\" = 1"
+        },
+        "pricing_default_values_check": {
+          "name": "pricing_default_values_check",
+          "value": "\n    typeof(\"pricing_defaults\".\"value\") = 'integer' AND (\n      (\"pricing_defaults\".\"method\" IN ('manual', 'fixedProfit') AND \"pricing_defaults\".\"value\" BETWEEN 0 AND 9000000000)\n      OR (\"pricing_defaults\".\"method\" = 'markup' AND \"pricing_defaults\".\"value\" BETWEEN 0 AND 100000)\n      OR (\"pricing_defaults\".\"method\" = 'margin' AND \"pricing_defaults\".\"value\" BETWEEN 0 AND 9999))\n    AND typeof(\"pricing_defaults\".\"minimum_profit_centavos\") = 'integer' AND \"pricing_defaults\".\"minimum_profit_centavos\" BETWEEN 0 AND 9000000000\n    AND typeof(\"pricing_defaults\".\"max_discount_basis_points\") = 'integer' AND \"pricing_defaults\".\"max_discount_basis_points\" BETWEEN 0 AND 10000\n    AND typeof(\"pricing_defaults\".\"rounding_centavos\") = 'integer' AND \"pricing_defaults\".\"rounding_centavos\" BETWEEN 1 AND 9000000000"
+        }
+      }
+    },
+    "service_materials": {
+      "name": "service_materials",
+      "columns": {
+        "package_id": {
+          "name": "package_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "material_id": {
+          "name": "material_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity_base": {
+          "name": "quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "service_material_idx": {
+          "name": "service_material_idx",
+          "columns": [
+            "material_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "service_materials_package_id_service_packages_id_fk": {
+          "name": "service_materials_package_id_service_packages_id_fk",
+          "tableFrom": "service_materials",
+          "tableTo": "service_packages",
+          "columnsFrom": [
+            "package_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "service_materials_material_id_materials_id_fk": {
+          "name": "service_materials_material_id_materials_id_fk",
+          "tableFrom": "service_materials",
+          "tableTo": "materials",
+          "columnsFrom": [
+            "material_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "service_materials_package_id_material_id_pk": {
+          "columns": [
+            "package_id",
+            "material_id"
+          ],
+          "name": "service_materials_package_id_material_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "service_material_quantity_check": {
+          "name": "service_material_quantity_check",
+          "value": "typeof(\"service_materials\".\"quantity_base\") = 'integer' AND \"service_materials\".\"quantity_base\" BETWEEN 1 AND 1000000000"
+        }
+      }
+    },
+    "service_packages": {
+      "name": "service_packages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "coverage": {
+          "name": "coverage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "include_optional": {
+          "name": "include_optional",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "film_id": {
+          "name": "film_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "waste_basis_points": {
+          "name": "waste_basis_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "allow_rotation": {
+          "name": "allow_rotation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "labor_rate_id": {
+          "name": "labor_rate_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "labor_minutes": {
+          "name": "labor_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "equipment_centavos": {
+          "name": "equipment_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "additional_centavos": {
+          "name": "additional_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "overhead_type": {
+          "name": "overhead_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "overhead_value": {
+          "name": "overhead_value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "price_method": {
+          "name": "price_method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "price_value": {
+          "name": "price_value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "service_packages_name_idx": {
+          "name": "service_packages_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        },
+        "service_package_film_idx": {
+          "name": "service_package_film_idx",
+          "columns": [
+            "film_id"
+          ],
+          "isUnique": false
+        },
+        "service_package_labor_idx": {
+          "name": "service_package_labor_idx",
+          "columns": [
+            "labor_rate_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "service_packages_film_id_materials_id_fk": {
+          "name": "service_packages_film_id_materials_id_fk",
+          "tableFrom": "service_packages",
+          "tableTo": "materials",
+          "columnsFrom": [
+            "film_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "service_packages_labor_rate_id_labor_rates_id_fk": {
+          "name": "service_packages_labor_rate_id_labor_rates_id_fk",
+          "tableFrom": "service_packages",
+          "tableTo": "labor_rates",
+          "columnsFrom": [
+            "labor_rate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "service_package_scope_check": {
+          "name": "service_package_scope_check",
+          "value": "\n    \"service_packages\".\"coverage\" IN ('all', 'positions', 'none') AND (\"service_packages\".\"coverage\" != 'none' OR \"service_packages\".\"film_id\" IS NULL)\n    AND \"service_packages\".\"include_optional\" IN (0, 1) AND \"service_packages\".\"allow_rotation\" IN (0, 1)"
+        },
+        "service_package_inputs_check": {
+          "name": "service_package_inputs_check",
+          "value": "\n    typeof(\"service_packages\".\"revision\") = 'integer' AND \"service_packages\".\"revision\" >= 1\n    AND typeof(\"service_packages\".\"waste_basis_points\") = 'integer' AND \"service_packages\".\"waste_basis_points\" BETWEEN 0 AND 10000\n    AND typeof(\"service_packages\".\"labor_minutes\") = 'integer' AND \"service_packages\".\"labor_minutes\" BETWEEN 0 AND 6000\n    AND (\"service_packages\".\"labor_minutes\" = 0 OR \"service_packages\".\"labor_rate_id\" IS NOT NULL)\n    AND typeof(\"service_packages\".\"equipment_centavos\") = 'integer' AND \"service_packages\".\"equipment_centavos\" BETWEEN 0 AND 9000000000\n    AND typeof(\"service_packages\".\"additional_centavos\") = 'integer' AND \"service_packages\".\"additional_centavos\" BETWEEN 0 AND 9000000000\n    AND typeof(\"service_packages\".\"overhead_value\") = 'integer'\n    AND ((\"service_packages\".\"overhead_type\" = 'fixed' AND \"service_packages\".\"overhead_value\" BETWEEN 0 AND 9000000000)\n      OR (\"service_packages\".\"overhead_type\" = 'percent' AND \"service_packages\".\"overhead_value\" BETWEEN 0 AND 10000))"
+        },
+        "service_package_price_check": {
+          "name": "service_package_price_check",
+          "value": "\n    (\"service_packages\".\"price_method\" IS NULL AND \"service_packages\".\"price_value\" IS NULL)\n    OR (\"service_packages\".\"price_method\" IS NOT NULL AND typeof(\"service_packages\".\"price_value\") = 'integer' AND (\n      (\"service_packages\".\"price_method\" IN ('manual', 'fixedProfit') AND \"service_packages\".\"price_value\" BETWEEN 0 AND 9000000000)\n      OR (\"service_packages\".\"price_method\" = 'markup' AND \"service_packages\".\"price_value\" BETWEEN 0 AND 100000)\n      OR (\"service_packages\".\"price_method\" = 'margin' AND \"service_packages\".\"price_value\" BETWEEN 0 AND 9999)\n    ))"
+        }
+      }
+    },
+    "service_vehicle_prices": {
+      "name": "service_vehicle_prices",
+      "columns": {
+        "package_id": {
+          "name": "package_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "service_vehicle_price_vehicle_idx": {
+          "name": "service_vehicle_price_vehicle_idx",
+          "columns": [
+            "vehicle_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "service_vehicle_prices_package_id_service_packages_id_fk": {
+          "name": "service_vehicle_prices_package_id_service_packages_id_fk",
+          "tableFrom": "service_vehicle_prices",
+          "tableTo": "service_packages",
+          "columnsFrom": [
+            "package_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "service_vehicle_prices_vehicle_id_vehicle_variants_id_fk": {
+          "name": "service_vehicle_prices_vehicle_id_vehicle_variants_id_fk",
+          "tableFrom": "service_vehicle_prices",
+          "tableTo": "vehicle_variants",
+          "columnsFrom": [
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "service_vehicle_prices_package_id_vehicle_id_pk": {
+          "columns": [
+            "package_id",
+            "vehicle_id"
+          ],
+          "name": "service_vehicle_prices_package_id_vehicle_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "service_vehicle_price_check": {
+          "name": "service_vehicle_price_check",
+          "value": "\n    typeof(\"service_vehicle_prices\".\"value\") = 'integer' AND (\n      (\"service_vehicle_prices\".\"method\" IN ('manual', 'fixedProfit') AND \"service_vehicle_prices\".\"value\" BETWEEN 0 AND 9000000000)\n      OR (\"service_vehicle_prices\".\"method\" = 'markup' AND \"service_vehicle_prices\".\"value\" BETWEEN 0 AND 100000)\n      OR (\"service_vehicle_prices\".\"method\" = 'margin' AND \"service_vehicle_prices\".\"value\" BETWEEN 0 AND 9999))"
+        }
+      }
+    },
+    "service_windows": {
+      "name": "service_windows",
+      "columns": {
+        "package_id": {
+          "name": "package_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "service_windows_package_id_service_packages_id_fk": {
+          "name": "service_windows_package_id_service_packages_id_fk",
+          "tableFrom": "service_windows",
+          "tableTo": "service_packages",
+          "columnsFrom": [
+            "package_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "service_windows_package_id_position_pk": {
+          "columns": [
+            "package_id",
+            "position"
+          ],
+          "name": "service_windows_package_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "service_window_position_check": {
+          "name": "service_window_position_check",
+          "value": "\"service_windows\".\"position\" IN\n    ('windshield', 'frontSide', 'rearSide', 'rearWindshield', 'quarter', 'sunroof', 'custom')"
+        }
+      }
+    },
+    "customer_service_history": {
+      "name": "customer_service_history",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "service_date": {
+          "name": "service_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "service": {
+          "name": "service",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "customer_service_history_date_idx": {
+          "name": "customer_service_history_date_idx",
+          "columns": [
+            "customer_id",
+            "service_date",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "customer_service_history_vehicle_idx": {
+          "name": "customer_service_history_vehicle_idx",
+          "columns": [
+            "customer_id",
+            "vehicle_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "customer_service_history_customer_id_customers_id_fk": {
+          "name": "customer_service_history_customer_id_customers_id_fk",
+          "tableFrom": "customer_service_history",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "customer_service_history_vehicle_scope_fk": {
+          "name": "customer_service_history_vehicle_scope_fk",
+          "tableFrom": "customer_service_history",
+          "tableTo": "customer_vehicles",
+          "columnsFrom": [
+            "customer_id",
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "customer_service_history_service_check": {
+          "name": "customer_service_history_service_check",
+          "value": "length(trim(\"customer_service_history\".\"service\")) BETWEEN 1 AND 120"
+        },
+        "customer_service_history_date_check": {
+          "name": "customer_service_history_date_check",
+          "value": "date(\"customer_service_history\".\"service_date\", '+0 days') IS NOT NULL AND date(\"customer_service_history\".\"service_date\", '+0 days') = \"customer_service_history\".\"service_date\""
+        }
+      }
+    },
+    "customer_vehicles": {
+      "name": "customer_vehicles",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "make": {
+          "name": "make",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "plate": {
+          "name": "plate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "customer_vehicle_scope_idx": {
+          "name": "customer_vehicle_scope_idx",
+          "columns": [
+            "customer_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "customer_vehicle_plate_idx": {
+          "name": "customer_vehicle_plate_idx",
+          "columns": [
+            "customer_id",
+            "plate"
+          ],
+          "isUnique": true
+        },
+        "customer_vehicle_variant_idx": {
+          "name": "customer_vehicle_variant_idx",
+          "columns": [
+            "variant_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "customer_vehicles_customer_id_customers_id_fk": {
+          "name": "customer_vehicles_customer_id_customers_id_fk",
+          "tableFrom": "customer_vehicles",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "customer_vehicles_variant_id_vehicle_variants_id_fk": {
+          "name": "customer_vehicles_variant_id_vehicle_variants_id_fk",
+          "tableFrom": "customer_vehicles",
+          "tableTo": "vehicle_variants",
+          "columnsFrom": [
+            "variant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "customer_vehicle_name_check": {
+          "name": "customer_vehicle_name_check",
+          "value": "length(trim(\"customer_vehicles\".\"make\")) BETWEEN 1 AND 100 AND length(trim(\"customer_vehicles\".\"model\")) BETWEEN 1 AND 100"
+        },
+        "customer_vehicle_year_check": {
+          "name": "customer_vehicle_year_check",
+          "value": "\"customer_vehicles\".\"year\" IS NULL OR (typeof(\"customer_vehicles\".\"year\") = 'integer' AND \"customer_vehicles\".\"year\" BETWEEN 1886 AND 2199)"
+        },
+        "customer_vehicle_plate_check": {
+          "name": "customer_vehicle_plate_check",
+          "value": "\"customer_vehicles\".\"plate\" IS NULL OR (length(\"customer_vehicles\".\"plate\") BETWEEN 2 AND 16 AND \"customer_vehicles\".\"plate\" NOT GLOB '*[^A-Z0-9]*')"
+        },
+        "customer_vehicle_revision_check": {
+          "name": "customer_vehicle_revision_check",
+          "value": "typeof(\"customer_vehicles\".\"revision\") = 'integer' AND \"customer_vehicles\".\"revision\" > 0"
+        }
+      }
+    },
+    "customers": {
+      "name": "customers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "customer_name_idx": {
+          "name": "customer_name_idx",
+          "columns": [
+            "lower(\"name\")",
+            "id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "customer_name_check": {
+          "name": "customer_name_check",
+          "value": "length(trim(\"customers\".\"name\")) BETWEEN 1 AND 120"
+        },
+        "customer_revision_check": {
+          "name": "customer_revision_check",
+          "value": "typeof(\"customers\".\"revision\") = 'integer' AND \"customers\".\"revision\" > 0"
+        }
+      }
+    },
+    "quotation_decisions": {
+      "name": "quotation_decisions",
+      "columns": {
+        "quotation_id": {
+          "name": "quotation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "quotation_decision_version_fk": {
+          "name": "quotation_decision_version_fk",
+          "tableFrom": "quotation_decisions",
+          "tableTo": "quotation_versions",
+          "columnsFrom": [
+            "quotation_id",
+            "version"
+          ],
+          "columnsTo": [
+            "quotation_id",
+            "version"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "quotation_decisions_quotation_id_version_pk": {
+          "columns": [
+            "quotation_id",
+            "version"
+          ],
+          "name": "quotation_decisions_quotation_id_version_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "quotation_decision_check": {
+          "name": "quotation_decision_check",
+          "value": "\"quotation_decisions\".\"outcome\" IN ('approved', 'declined')"
+        }
+      }
+    },
+    "quotation_items": {
+      "name": "quotation_items",
+      "columns": {
+        "quotation_id": {
+          "name": "quotation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "package_id": {
+          "name": "package_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "discount_type": {
+          "name": "discount_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "discount_value": {
+          "name": "discount_value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "quotation_item_package_idx": {
+          "name": "quotation_item_package_idx",
+          "columns": [
+            "quotation_id",
+            "package_id"
+          ],
+          "isUnique": true
+        },
+        "quotation_item_service_idx": {
+          "name": "quotation_item_service_idx",
+          "columns": [
+            "package_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "quotation_items_quotation_id_quotations_id_fk": {
+          "name": "quotation_items_quotation_id_quotations_id_fk",
+          "tableFrom": "quotation_items",
+          "tableTo": "quotations",
+          "columnsFrom": [
+            "quotation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "quotation_items_package_id_service_packages_id_fk": {
+          "name": "quotation_items_package_id_service_packages_id_fk",
+          "tableFrom": "quotation_items",
+          "tableTo": "service_packages",
+          "columnsFrom": [
+            "package_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "quotation_items_quotation_id_position_pk": {
+          "columns": [
+            "quotation_id",
+            "position"
+          ],
+          "name": "quotation_items_quotation_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "quotation_item_position_check": {
+          "name": "quotation_item_position_check",
+          "value": "typeof(\"quotation_items\".\"position\") = 'integer' AND \"quotation_items\".\"position\" BETWEEN 0 AND 11"
+        },
+        "quotation_item_discount_check": {
+          "name": "quotation_item_discount_check",
+          "value": "\n    typeof(\"quotation_items\".\"discount_value\") = 'integer' AND (\n      (\"quotation_items\".\"discount_type\" = 'percent' AND \"quotation_items\".\"discount_value\" BETWEEN 0 AND 10000)\n      OR (\"quotation_items\".\"discount_type\" = 'fixed' AND \"quotation_items\".\"discount_value\" BETWEEN 0 AND 9000000000)\n    )"
+        }
+      }
+    },
+    "quotation_versions": {
+      "name": "quotation_versions",
+      "columns": {
+        "quotation_id": {
+          "name": "quotation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_on": {
+          "name": "issued_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "selling_centavos": {
+          "name": "selling_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot": {
+          "name": "snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "quotation_versions_quotation_id_quotations_id_fk": {
+          "name": "quotation_versions_quotation_id_quotations_id_fk",
+          "tableFrom": "quotation_versions",
+          "tableTo": "quotations",
+          "columnsFrom": [
+            "quotation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "quotation_versions_quotation_id_version_pk": {
+          "columns": [
+            "quotation_id",
+            "version"
+          ],
+          "name": "quotation_versions_quotation_id_version_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "quotation_version_check": {
+          "name": "quotation_version_check",
+          "value": "typeof(\"quotation_versions\".\"version\") = 'integer' AND \"quotation_versions\".\"version\" >= 1\n    AND typeof(\"quotation_versions\".\"selling_centavos\") = 'integer' AND \"quotation_versions\".\"selling_centavos\" >= 0 AND \"quotation_versions\".\"valid_until\" >= \"quotation_versions\".\"issued_on\""
+        }
+      }
+    },
+    "quotations": {
+      "name": "quotations",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_vehicle_id": {
+          "name": "customer_vehicle_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "latest_version": {
+          "name": "latest_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "shop_name": {
+          "name": "shop_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "shop_contact": {
+          "name": "shop_contact",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "terms": {
+          "name": "terms",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "warranty": {
+          "name": "warranty",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "quotations_number_unique": {
+          "name": "quotations_number_unique",
+          "columns": [
+            "number"
+          ],
+          "isUnique": true
+        },
+        "quotation_customer_idx": {
+          "name": "quotation_customer_idx",
+          "columns": [
+            "customer_id",
+            "customer_vehicle_id"
+          ],
+          "isUnique": false
+        },
+        "quotation_template_idx": {
+          "name": "quotation_template_idx",
+          "columns": [
+            "template_id"
+          ],
+          "isUnique": false
+        },
+        "quotation_status_date_idx": {
+          "name": "quotation_status_date_idx",
+          "columns": [
+            "status",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "quotations_customer_id_customers_id_fk": {
+          "name": "quotations_customer_id_customers_id_fk",
+          "tableFrom": "quotations",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "quotations_template_id_vehicle_variants_id_fk": {
+          "name": "quotations_template_id_vehicle_variants_id_fk",
+          "tableFrom": "quotations",
+          "tableTo": "vehicle_variants",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "quotation_customer_vehicle_scope_fk": {
+          "name": "quotation_customer_vehicle_scope_fk",
+          "tableFrom": "quotations",
+          "tableTo": "customer_vehicles",
+          "columnsFrom": [
+            "customer_id",
+            "customer_vehicle_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "quotation_status_check": {
+          "name": "quotation_status_check",
+          "value": "\n    \"quotations\".\"status\" IN ('draft', 'issued', 'approved', 'declined')\n    AND (\"quotations\".\"status\" = 'draft' OR \"quotations\".\"latest_version\" > 0)\n    AND ((\"quotations\".\"latest_version\" = 0 AND \"quotations\".\"number\" IS NULL) OR (\"quotations\".\"latest_version\" > 0 AND \"quotations\".\"number\" IS NOT NULL))"
+        },
+        "quotation_revision_check": {
+          "name": "quotation_revision_check",
+          "value": "typeof(\"quotations\".\"revision\") = 'integer' AND \"quotations\".\"revision\" >= 1\n    AND typeof(\"quotations\".\"latest_version\") = 'integer' AND \"quotations\".\"latest_version\" >= 0"
+        }
+      }
+    },
+    "job_completions": {
+      "name": "job_completions",
+      "columns": {
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sales_centavos": {
+          "name": "sales_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "material_centavos": {
+          "name": "material_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "labor_centavos": {
+          "name": "labor_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_centavos": {
+          "name": "total_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "costs": {
+          "name": "costs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "job_completions_job_id_job_orders_id_fk": {
+          "name": "job_completions_job_id_job_orders_id_fk",
+          "tableFrom": "job_completions",
+          "tableTo": "job_orders",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "job_labor": {
+      "name": "job_labor",
+      "columns": {
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "service_id": {
+          "name": "service_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "job_labor_job_id_job_completions_job_id_fk": {
+          "name": "job_labor_job_id_job_completions_job_id_fk",
+          "tableFrom": "job_labor",
+          "tableTo": "job_completions",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "job_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "job_labor_job_id_service_id_pk": {
+          "columns": [
+            "job_id",
+            "service_id"
+          ],
+          "name": "job_labor_job_id_service_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "job_material_usage": {
+      "name": "job_material_usage",
+      "columns": {
+        "movement_id": {
+          "name": "movement_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "job_material_job_idx": {
+          "name": "job_material_job_idx",
+          "columns": [
+            "job_id",
+            "movement_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "job_material_usage_movement_id_stock_movements_id_fk": {
+          "name": "job_material_usage_movement_id_stock_movements_id_fk",
+          "tableFrom": "job_material_usage",
+          "tableTo": "stock_movements",
+          "columnsFrom": [
+            "movement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "job_material_usage_job_id_job_completions_job_id_fk": {
+          "name": "job_material_usage_job_id_job_completions_job_id_fk",
+          "tableFrom": "job_material_usage",
+          "tableTo": "job_completions",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "job_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "job_orders": {
+      "name": "job_orders",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "quotation_id": {
+          "name": "quotation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quotation_version": {
+          "name": "quotation_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quotation_number": {
+          "name": "quotation_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_name": {
+          "name": "customer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vehicle_label": {
+          "name": "vehicle_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sales_centavos": {
+          "name": "sales_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'scheduled'"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "scheduled_on": {
+          "name": "scheduled_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_on": {
+          "name": "created_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shortages": {
+          "name": "shortages",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "job_orders_quotation_id_unique": {
+          "name": "job_orders_quotation_id_unique",
+          "columns": [
+            "quotation_id"
+          ],
+          "isUnique": true
+        },
+        "job_order_status_idx": {
+          "name": "job_order_status_idx",
+          "columns": [
+            "status",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "job_order_approved_version_fk": {
+          "name": "job_order_approved_version_fk",
+          "tableFrom": "job_orders",
+          "tableTo": "quotation_decisions",
+          "columnsFrom": [
+            "quotation_id",
+            "quotation_version"
+          ],
+          "columnsTo": [
+            "quotation_id",
+            "version"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "job_order_status_check": {
+          "name": "job_order_status_check",
+          "value": "\"job_orders\".\"status\" IN ('scheduled','inProgress','completed','cancelled','reversed')"
+        },
+        "job_order_amounts_check": {
+          "name": "job_order_amounts_check",
+          "value": "typeof(\"job_orders\".\"revision\") = 'integer' AND \"job_orders\".\"revision\" > 0\n    AND typeof(\"job_orders\".\"sales_centavos\") = 'integer' AND \"job_orders\".\"sales_centavos\" >= 0"
+        }
+      }
+    },
+    "job_reversals": {
+      "name": "job_reversals",
+      "columns": {
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reversed_at": {
+          "name": "reversed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "job_reversals_job_id_job_completions_job_id_fk": {
+          "name": "job_reversals_job_id_job_completions_job_id_fk",
+          "tableFrom": "job_reversals",
+          "tableTo": "job_completions",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "job_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "stock_reservations": {
+      "name": "stock_reservations",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lot_id": {
+          "name": "lot_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "remnant_id": {
+          "name": "remnant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "material_name": {
+          "name": "material_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stock_unit": {
+          "name": "stock_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity_base": {
+          "name": "quantity_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reserved_at": {
+          "name": "reserved_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "release_reason": {
+          "name": "release_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "used_base": {
+          "name": "used_base",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "stock_reservation_job_idx": {
+          "name": "stock_reservation_job_idx",
+          "columns": [
+            "job_id",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "stock_reservation_active_lot_idx": {
+          "name": "stock_reservation_active_lot_idx",
+          "columns": [
+            "lot_id"
+          ],
+          "isUnique": false,
+          "where": "\"stock_reservations\".\"released_at\" IS NULL"
+        },
+        "stock_reservation_active_job_lot_idx": {
+          "name": "stock_reservation_active_job_lot_idx",
+          "columns": [
+            "job_id",
+            "lot_id"
+          ],
+          "isUnique": true,
+          "where": "\"stock_reservations\".\"released_at\" IS NULL AND \"stock_reservations\".\"lot_id\" IS NOT NULL"
+        },
+        "stock_reservation_active_remnant_idx": {
+          "name": "stock_reservation_active_remnant_idx",
+          "columns": [
+            "remnant_id"
+          ],
+          "isUnique": true,
+          "where": "\"stock_reservations\".\"released_at\" IS NULL AND \"stock_reservations\".\"remnant_id\" IS NOT NULL"
+        }
+      },
+      "foreignKeys": {
+        "stock_reservations_job_id_job_orders_id_fk": {
+          "name": "stock_reservations_job_id_job_orders_id_fk",
+          "tableFrom": "stock_reservations",
+          "tableTo": "job_orders",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stock_reservations_lot_id_inventory_lots_id_fk": {
+          "name": "stock_reservations_lot_id_inventory_lots_id_fk",
+          "tableFrom": "stock_reservations",
+          "tableTo": "inventory_lots",
+          "columnsFrom": [
+            "lot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stock_reservations_remnant_id_film_remnants_id_fk": {
+          "name": "stock_reservations_remnant_id_film_remnants_id_fk",
+          "tableFrom": "stock_reservations",
+          "tableTo": "film_remnants",
+          "columnsFrom": [
+            "remnant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "stock_reservation_target_check": {
+          "name": "stock_reservation_target_check",
+          "value": "typeof(\"stock_reservations\".\"quantity_base\") = 'integer' AND \"stock_reservations\".\"quantity_base\" > 0\n    AND ((\"stock_reservations\".\"lot_id\" IS NOT NULL AND \"stock_reservations\".\"remnant_id\" IS NULL AND \"stock_reservations\".\"stock_unit\" IN ('mm','ml','piece'))\n      OR (\"stock_reservations\".\"lot_id\" IS NULL AND \"stock_reservations\".\"remnant_id\" IS NOT NULL AND \"stock_reservations\".\"quantity_base\" = 1 AND \"stock_reservations\".\"stock_unit\" = 'piece'))"
+        },
+        "stock_reservation_release_check": {
+          "name": "stock_reservation_release_check",
+          "value": "\n    (\"stock_reservations\".\"released_at\" IS NULL AND \"stock_reservations\".\"release_reason\" IS NULL AND \"stock_reservations\".\"used_base\" IS NULL)\n    OR (\"stock_reservations\".\"released_at\" IS NOT NULL AND \"stock_reservations\".\"released_at\" >= \"stock_reservations\".\"reserved_at\" AND \"stock_reservations\".\"release_reason\" IS NOT NULL\n      AND \"stock_reservations\".\"release_reason\" IN ('replanned','cancelled','completed') AND typeof(\"stock_reservations\".\"used_base\") = 'integer'\n      AND \"stock_reservations\".\"used_base\" BETWEEN 0 AND \"stock_reservations\".\"quantity_base\" AND (\"stock_reservations\".\"release_reason\" = 'completed' OR \"stock_reservations\".\"used_base\" = 0))"
+        }
+      }
+    },
+    "expense_categories": {
+      "name": "expense_categories",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "expense_category_name_idx": {
+          "name": "expense_category_name_idx",
+          "columns": [
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "expense_category_name_check": {
+          "name": "expense_category_name_check",
+          "value": "length(trim(\"expense_categories\".\"name\")) BETWEEN 1 AND 80"
+        }
+      }
+    },
+    "expense_reversals": {
+      "name": "expense_reversals",
+      "columns": {
+        "expense_id": {
+          "name": "expense_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "expense_reversal_date_idx": {
+          "name": "expense_reversal_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "expense_reversals_expense_id_expenses_id_fk": {
+          "name": "expense_reversals_expense_id_expenses_id_fk",
+          "tableFrom": "expense_reversals",
+          "tableTo": "expenses",
+          "columnsFrom": [
+            "expense_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "expense_reversal_date_check": {
+          "name": "expense_reversal_date_check",
+          "value": "date(\"expense_reversals\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"expense_reversals\".\"occurred_on\", '+0 days') = \"expense_reversals\".\"occurred_on\""
+        },
+        "expense_reversal_reason_check": {
+          "name": "expense_reversal_reason_check",
+          "value": "length(trim(\"expense_reversals\".\"reason\")) BETWEEN 1 AND 500"
+        }
+      }
+    },
+    "expenses": {
+      "name": "expenses",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_name": {
+          "name": "category_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payee": {
+          "name": "payee",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_centavos": {
+          "name": "amount_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "expense_category_idx": {
+          "name": "expense_category_idx",
+          "columns": [
+            "category_id",
+            "occurred_on"
+          ],
+          "isUnique": false
+        },
+        "expense_date_idx": {
+          "name": "expense_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "expenses_category_id_expense_categories_id_fk": {
+          "name": "expenses_category_id_expense_categories_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "expense_categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "expense_amount_check": {
+          "name": "expense_amount_check",
+          "value": "typeof(\"expenses\".\"amount_centavos\") = 'integer' AND \"expenses\".\"amount_centavos\" BETWEEN 1 AND 9000000000"
+        },
+        "expense_method_check": {
+          "name": "expense_method_check",
+          "value": "\"expenses\".\"method\" IN ('cash', 'bank', 'eWallet', 'card', 'other')"
+        },
+        "expense_date_check": {
+          "name": "expense_date_check",
+          "value": "date(\"expenses\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"expenses\".\"occurred_on\", '+0 days') = \"expenses\".\"occurred_on\""
+        },
+        "expense_description_check": {
+          "name": "expense_description_check",
+          "value": "length(trim(\"expenses\".\"description\")) BETWEEN 1 AND 160"
+        }
+      }
+    },
+    "payment_refunds": {
+      "name": "payment_refunds",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_centavos": {
+          "name": "amount_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "payment_refund_payment_idx": {
+          "name": "payment_refund_payment_idx",
+          "columns": [
+            "payment_id"
+          ],
+          "isUnique": false
+        },
+        "payment_refund_date_idx": {
+          "name": "payment_refund_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "payment_refunds_payment_id_payments_id_fk": {
+          "name": "payment_refunds_payment_id_payments_id_fk",
+          "tableFrom": "payment_refunds",
+          "tableTo": "payments",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "payment_refund_amount_check": {
+          "name": "payment_refund_amount_check",
+          "value": "typeof(\"payment_refunds\".\"amount_centavos\") = 'integer' AND \"payment_refunds\".\"amount_centavos\" BETWEEN 1 AND 9000000000"
+        },
+        "payment_refund_method_check": {
+          "name": "payment_refund_method_check",
+          "value": "\"payment_refunds\".\"method\" IN ('cash', 'bank', 'eWallet', 'card', 'other')"
+        },
+        "payment_refund_date_check": {
+          "name": "payment_refund_date_check",
+          "value": "date(\"payment_refunds\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"payment_refunds\".\"occurred_on\", '+0 days') = \"payment_refunds\".\"occurred_on\""
+        },
+        "payment_refund_reason_check": {
+          "name": "payment_refund_reason_check",
+          "value": "length(trim(\"payment_refunds\".\"reason\")) BETWEEN 1 AND 500"
+        }
+      }
+    },
+    "payments": {
+      "name": "payments",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_centavos": {
+          "name": "amount_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "payment_job_idx": {
+          "name": "payment_job_idx",
+          "columns": [
+            "job_id",
+            "occurred_on",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "payment_date_idx": {
+          "name": "payment_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "payments_job_id_job_orders_id_fk": {
+          "name": "payments_job_id_job_orders_id_fk",
+          "tableFrom": "payments",
+          "tableTo": "job_orders",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "payment_amount_check": {
+          "name": "payment_amount_check",
+          "value": "typeof(\"payments\".\"amount_centavos\") = 'integer' AND \"payments\".\"amount_centavos\" BETWEEN 1 AND 9000000000"
+        },
+        "payment_kind_check": {
+          "name": "payment_kind_check",
+          "value": "\"payments\".\"kind\" IN ('deposit', 'payment')"
+        },
+        "payment_method_check": {
+          "name": "payment_method_check",
+          "value": "\"payments\".\"method\" IN ('cash', 'bank', 'eWallet', 'card', 'other')"
+        },
+        "payment_date_check": {
+          "name": "payment_date_check",
+          "value": "date(\"payments\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"payments\".\"occurred_on\", '+0 days') = \"payments\".\"occurred_on\""
+        }
+      }
+    },
+    "supplier_payments": {
+      "name": "supplier_payments",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "purchase_id": {
+          "name": "purchase_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_centavos": {
+          "name": "amount_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "supplier_payment_purchase_idx": {
+          "name": "supplier_payment_purchase_idx",
+          "columns": [
+            "purchase_id"
+          ],
+          "isUnique": false
+        },
+        "supplier_payment_date_idx": {
+          "name": "supplier_payment_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "supplier_payments_purchase_id_purchases_id_fk": {
+          "name": "supplier_payments_purchase_id_purchases_id_fk",
+          "tableFrom": "supplier_payments",
+          "tableTo": "purchases",
+          "columnsFrom": [
+            "purchase_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "supplier_payment_amount_check": {
+          "name": "supplier_payment_amount_check",
+          "value": "typeof(\"supplier_payments\".\"amount_centavos\") = 'integer' AND \"supplier_payments\".\"amount_centavos\" BETWEEN 1 AND 9000000000"
+        },
+        "supplier_payment_method_check": {
+          "name": "supplier_payment_method_check",
+          "value": "\"supplier_payments\".\"method\" IN ('cash', 'bank', 'eWallet', 'card', 'other')"
+        },
+        "supplier_payment_date_check": {
+          "name": "supplier_payment_date_check",
+          "value": "date(\"supplier_payments\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"supplier_payments\".\"occurred_on\", '+0 days') = \"supplier_payments\".\"occurred_on\""
+        }
+      }
+    },
+    "supplier_refunds": {
+      "name": "supplier_refunds",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_centavos": {
+          "name": "amount_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "supplier_refund_payment_idx": {
+          "name": "supplier_refund_payment_idx",
+          "columns": [
+            "payment_id"
+          ],
+          "isUnique": false
+        },
+        "supplier_refund_date_idx": {
+          "name": "supplier_refund_date_idx",
+          "columns": [
+            "occurred_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "supplier_refunds_payment_id_supplier_payments_id_fk": {
+          "name": "supplier_refunds_payment_id_supplier_payments_id_fk",
+          "tableFrom": "supplier_refunds",
+          "tableTo": "supplier_payments",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "supplier_refund_amount_check": {
+          "name": "supplier_refund_amount_check",
+          "value": "typeof(\"supplier_refunds\".\"amount_centavos\") = 'integer' AND \"supplier_refunds\".\"amount_centavos\" BETWEEN 1 AND 9000000000"
+        },
+        "supplier_refund_method_check": {
+          "name": "supplier_refund_method_check",
+          "value": "\"supplier_refunds\".\"method\" IN ('cash', 'bank', 'eWallet', 'card', 'other')"
+        },
+        "supplier_refund_date_check": {
+          "name": "supplier_refund_date_check",
+          "value": "date(\"supplier_refunds\".\"occurred_on\", '+0 days') IS NOT NULL AND date(\"supplier_refunds\".\"occurred_on\", '+0 days') = \"supplier_refunds\".\"occurred_on\""
+        },
+        "supplier_refund_reason_check": {
+          "name": "supplier_refund_reason_check",
+          "value": "length(trim(\"supplier_refunds\".\"reason\")) BETWEEN 1 AND 500"
+        }
+      }
+    },
+    "audit_logs": {
+      "name": "audit_logs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(cast(unixepoch('subsec') * 1000 as integer))"
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity": {
+          "name": "entity",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "related_id": {
+          "name": "related_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "audit_entity_idx": {
+          "name": "audit_entity_idx",
+          "columns": [
+            "entity",
+            "id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "audit_actor_check": {
+          "name": "audit_actor_check",
+          "value": "\"audit_logs\".\"actor\" in ('owner', 'system')"
+        },
+        "audit_action_check": {
+          "name": "audit_action_check",
+          "value": "\"audit_logs\".\"action\" in ('created', 'updated', 'deleted', 'issued', 'revised', 'approved', 'declined', 'converted', 'scheduled', 'replanned', 'started', 'completed', 'cancelled', 'reversed', 'posted', 'used', 'returned', 'damaged', 'waste', 'countDecrease', 'refunded', 'signedIn', 'signInRejected', 'signedOut', 'passwordReset', 'backupCreated', 'restored')"
+        },
+        "audit_entity_check": {
+          "name": "audit_entity_check",
+          "value": "\"audit_logs\".\"entity\" in ('owner', 'backup', 'material', 'materialCategory', 'supplier', 'vehicleMake', 'vehicleModel', 'vehicleTemplate', 'servicePackage', 'laborRate', 'pricingDefaults', 'customer', 'customerVehicle', 'customerHistory', 'quotation', 'job', 'stockReceipt', 'stockMovement', 'payment', 'supplierPayment', 'expenseCategory', 'expense')"
+        },
+        "audit_values_check": {
+          "name": "audit_values_check",
+          "value": "\n    typeof(\"audit_logs\".\"occurred_at\") = 'integer' and \"audit_logs\".\"occurred_at\" > 0\n    and (\"audit_logs\".\"entity_id\" is null or (typeof(\"audit_logs\".\"entity_id\") = 'integer' and \"audit_logs\".\"entity_id\" > 0))\n    and (\"audit_logs\".\"related_id\" is null or (typeof(\"audit_logs\".\"related_id\") = 'integer' and \"audit_logs\".\"related_id\" > 0))"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "material_categories_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "suppliers_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "vehicle_make_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "vehicle_model_make_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "vehicle_variant_identity_idx": {
+        "columns": {
+          "lower(\"generation\")": {
+            "isExpression": true
+          },
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "labor_rates_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "service_packages_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "customer_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      },
+      "expense_category_name_idx": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

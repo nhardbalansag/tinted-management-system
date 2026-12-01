@@ -1,14 +1,15 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempDisposableSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
-  ActualCalculation, CalculatorOptions, CashEntry, CashTotals, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
+  ActualCalculation, AuditEntry, CalculatorOptions, CashEntry, CashTotals, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
   Expense, ExpenseInput, FinancialReport, JobAccount, PaymentInput, PaymentRefundInput, PurchaseAccount,
   InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventoryReservation, InventorySummary, JobCompletionInput, JobDetail,
   Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
@@ -16,12 +17,13 @@ import type {
   SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
 import { createApp } from '../apps/api/src/app.js';
-import { createOwner } from '../apps/api/src/auth.js';
+import { AuthenticationBusy, createOwner, resetOwnerPassword, signInOwner } from '../apps/api/src/auth.js';
+import { restoreSnapshot, workspaceApplicationId } from '../apps/api/src/database/backups.js';
 import { openDatabase } from '../apps/api/src/database/connection.js';
 import type { DatabaseConnection } from '../apps/api/src/database/connection.js';
 import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
-  customers, customerServiceHistory, customerVehicles, expenseCategories, expenses, filmRemnants, inventoryLots, materialCategories, materials,
+  auditLogs, customers, customerServiceHistory, customerVehicles, expenseCategories, expenses, filmRemnants, inventoryLots, materialCategories, materials,
   paymentRefunds, payments, pricingDefaults, purchases,
   jobCompletions, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
   stockReservations, supplierPayments, supplierRefunds, suppliers,
@@ -103,7 +105,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 10 });
+    expect(migrations).toEqual({ count: 11 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -1342,7 +1344,7 @@ async function financeApi() {
   const call = (path: string, method = 'GET', body?: object) => api(path, {
     method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
-  return { api, call, post: (path: string, input: object) => call(path, 'POST', input) };
+  return { api, call, cookie, post: (path: string, input: object) => call(path, 'POST', input) };
 }
 
 describe('job payments, expenses and recorded cash', () => {
@@ -1713,4 +1715,209 @@ describe('financial reporting', () => {
     ]);
     expect((await call('/finances/reports?from=2024-06-05&to=2024-06-01')).status).toBe(400);
   }, 20000);
+});
+
+describe('workspace security, audit history and recovery', () => {
+  it('upgrades a TM11 database while preserving the owner, existing session and business data', async () => {
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    const baseline = join(directory.path, 'tm11-migrations');
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 10) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+    const previous = openDatabase(join(directory.path, 'tm12-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      await createOwner(previous.db, credentials);
+      const { ids } = financeFixture(previous.db);
+      const session = { tokenDigest: createHash('sha256').update('synthetic-existing-session').digest('hex'),
+        userId: 1 as const, expiresAt: Date.now() + 100000 };
+      previous.db.insert(sessions).values(session).run();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      expect(previous.sqlite.pragma('application_id', { simple: true })).toBe(workspaceApplicationId);
+      expect(previous.sqlite.pragma('trusted_schema', { simple: true })).toBe(0);
+      expect(previous.sqlite.pragma('synchronous', { simple: true })).toBe(2);
+      expect(previous.db.select().from(users).get()).toMatchObject({ email: credentials.email });
+      expect(previous.db.select().from(sessions).all()).toEqual([session]);
+      expect(previous.db.select().from(jobOrders).get()?.id).toBe(ids[0]);
+      expect(previous.db.select().from(auditLogs).all()).toEqual([]);
+      previous.db.insert(vehicleMakes).values({ name: 'Synthetic make after upgrade' }).run();
+      expect(previous.db.select().from(auditLogs).all()).toMatchObject([{ action: 'created', entity: 'vehicleMake' }]);
+    } finally {
+      previous.sqlite.close();
+    }
+  }, 20000);
+
+  it('requires an owner on every private API and revokes all sessions after local password recovery', async () => {
+    const { api, call } = await financeApi();
+    for (const path of [
+      '/calculator/options', '/customers', '/vehicles/options', '/materials', '/services/options', '/inventory/summary',
+      '/job-orders', '/quotations', '/quotations/1/versions/1/pdf/customer', '/quotations/1/versions/1/pdf/owner',
+      '/finances/reports', '/workspace/settings', '/workspace/audit',
+    ]) {
+      expect((await api(path)).status, path).toBe(401);
+    }
+    for (const path of ['/workspace/backup', '/materials', '/inventory/purchases', '/customers', '/finances/expenses']) {
+      const response = await api(path, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{' });
+      expect(response.status, path).toBe(401);
+    }
+    expect((await api('/workspace/backup', { method: 'POST', body: '{}' })).status).toBe(403);
+    expect((await call('/workspace/audit?entity=invalid')).status).toBe(400);
+    const tooBusy = await Promise.allSettled(Array.from({ length: 4 }, () =>
+      signInOwner(connection.db, credentials.email, credentials.password)));
+    const rejected = tooBusy.filter((result) => result.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]).toMatchObject({ reason: expect.any(AuthenticationBusy) });
+    const second = await api('/auth/login', loginRequest());
+    const secondCookie = (second.headers.get('set-cookie') ?? '').split(';')[0]!;
+    expect(second.status).toBe(200);
+    expect(connection.db.select().from(sessions).all()).toHaveLength(5);
+
+    const recovered = { ...credentials, password: 'another synthetic recovery password' };
+    await resetOwnerPassword(connection.db, recovered.password);
+    expect(connection.db.select().from(sessions).all()).toEqual([]);
+    expect((await call('/workspace/audit')).status).toBe(401);
+    expect((await api('/auth/session', { headers: { cookie: secondCookie } })).status).toBe(401);
+    expect((await api('/auth/login', loginRequest())).status).toBe(401);
+    const login = await api('/auth/login', loginRequest(recovered));
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0]!;
+    expect(login.status).toBe(200);
+    expect((await api('/auth/logout', { method: 'POST', headers: { cookie, origin } })).status).toBe(204);
+
+    const audit = connection.db.select().from(auditLogs).all();
+    expect(audit).toContainEqual(expect.objectContaining({ actor: 'system', action: 'passwordReset', entityId: 1 }));
+    expect(audit).toContainEqual(expect.objectContaining({ actor: 'system', action: 'signInRejected', entityId: null }));
+    expect(audit).toContainEqual(expect.objectContaining({ actor: 'owner', action: 'signedOut', entityId: 1 }));
+    expect(JSON.stringify(audit)).not.toMatch(/example\.test|passphrase|passwordHash|tokenDigest/);
+  }, 20000);
+
+  it('records only committed commerce events, keeps retries idempotent and protects audit entries', async () => {
+    const { call, post } = await financeApi();
+    const { db, sqlite } = connection;
+    const { ids, packageId } = financeFixture(db);
+    const id = ids[0]!;
+    const jobPath = '/job-orders/' + id;
+    expect((await post(jobPath + '/schedule', { revision: 1, scheduledOn: '2027-01-01' })).status).toBe(204);
+    expect((await post(jobPath + '/start', { revision: 2 })).status).toBe(204);
+    const input = { requestId: randomUUID(), revision: 3, usage: [], labor: [{ serviceId: packageId, minutes: 0 }], note: 'Sensitive fixture note' };
+    const request = await Promise.all([post(jobPath + '/complete', input), post(jobPath + '/complete', input)]);
+    expect(request.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect((await post(jobPath + '/complete', { ...input, note: 'Invalid retry' })).status).toBe(409);
+    const payment = {
+      requestId: randomUUID(), amountCentavos: 25000, kind: 'payment', occurredOn: '2024-08-10',
+      method: 'bank', reference: 'PRIVATE-SYNTHETIC-REFERENCE', note: '',
+    };
+    const path = '/finances/jobs/' + id + '/payments';
+    expect((await post(path, payment)).status).toBe(201);
+    expect((await post(path, payment)).status).toBe(200);
+
+    const materialId = reportingFilm(db, 'Audit test film', 1000);
+    const receiptLine = { materialId, widthMm: 1000, quantityBase: 1000, rollCount: 1, costCentavos: 1000 };
+    expect(() => recordReceipt(db, {
+      requestId: randomUUID(), source: 'purchase', supplierId: null, reference: '', note: '', receivedOn: '2024-08-10',
+      lines: [receiptLine, { ...receiptLine, materialId: 1000000 }],
+    })).toThrow(/material/);
+
+    const list = async (query = '') => await (await call('/workspace/audit' + query)).json() as CatalogPage<AuditEntry>;
+    const jobs = await list('?entity=job');
+    expect(jobs.total).toBe(4);
+    expect(jobs.items.map((entry) => [entry.action, entry.entityId])).toEqual([
+      ['completed', id], ['started', id], ['scheduled', id], ['converted', id],
+    ]);
+    expect((await list('?entity=job&page=2&pageSize=2')).items.map(({ action }) => action)).toEqual(['scheduled', 'converted']);
+    expect((await list('?entity=quotation')).items.map(({ action, relatedId }) => [action, relatedId])).toEqual([
+      ['approved', 1], ['issued', 1], ['created', null],
+    ]);
+    expect((await list('?entity=stockReceipt')).items).toEqual([]);
+    expect((await list('?entity=payment')).items).toMatchObject([{ action: 'posted', entityId: 1, relatedId: id }]);
+    const serialized = JSON.stringify(await list('?pageSize=100'));
+    expect(serialized).not.toMatch(/PRIVATE-SYNTHETIC-REFERENCE|Sensitive fixture note|Finance fixture customer|example\.test/);
+
+    expect(() => sqlite.exec('UPDATE audit_logs SET occurred_at = 1')).toThrow(/immutable/);
+    expect(() => sqlite.exec('DELETE FROM audit_logs')).toThrow(/immutable/);
+    expect(() => sqlite.exec("INSERT OR REPLACE INTO audit_logs (id, actor, action, entity) VALUES (1, 'system', 'restored', 'backup')"))
+      .toThrow(/immutable/);
+  }, 20000);
+
+  it('exports an authenticated, standalone WAL snapshot and restores it to a fresh API instance', async () => {
+    const { call, cookie: oldCookie, post } = await financeApi();
+    const { db, sqlite } = connection;
+    const [session] = db.select().from(sessions).all();
+    const { ids, packageId } = financeFixture(db);
+    const id = ids[0]!;
+    changeJob(db, id, { revision: 1, action: 'start' });
+    completeJob(db, id, {
+      requestId: randomUUID(), revision: 2, usage: [], labor: [{ serviceId: packageId, minutes: 0 }], note: '',
+    });
+    const materialId = reportingFilm(db, 'Recovery fixture film', 55000);
+    const receipt = recordReceipt(db, {
+      requestId: randomUUID(), source: 'purchase', supplierId: null, reference: 'RECOVERY-FILM', receivedOn: '2024-08-10', note: '',
+      lines: [{ materialId, quantityBase: 1000, widthMm: 1000, rollCount: 1, costCentavos: 55000 }],
+    });
+    expect((await post('/finances/jobs/' + id + '/payments', {
+      requestId: randomUUID(), amountCentavos: 60000, occurredOn: '2024-08-10', method: 'cash', reference: '', note: '', kind: 'payment',
+    })).status).toBe(201);
+    expect((await post('/finances/purchases/' + receipt.id + '/payments', {
+      requestId: randomUUID(), amountCentavos: 40000, occurredOn: '2024-08-10', method: 'bank', reference: '', note: '',
+    })).status).toBe(201);
+    expect(statSync(databasePath + '-wal').size).toBeGreaterThan(0);
+    expect((await post('/workspace/backup', { password: 'invalid synthetic password' })).status).toBe(403);
+    expect((await call('/workspace/audit?entity=backup').then((response) => response.json()))).toMatchObject({ total: 0 });
+    const response = await post('/workspace/backup', { password: credentials.password });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('content-type')).toBe('application/vnd.sqlite3');
+    expect(response.headers.get('content-disposition')?.replaceAll('"', '')).toMatch(/^attachment; filename=tint-shop-[\dTZ-]+\.sqlite$/);
+
+    const archived = join(directory.path, 'download.sqlite');
+    const originalFile = Buffer.from(await response.arrayBuffer());
+    writeFileSync(archived, originalFile);
+    expect(originalFile.includes(Buffer.from(session!.tokenDigest))).toBe(false);
+    const snapshot = new Database(archived, { readonly: true, fileMustExist: true });
+    try {
+      expect(snapshot.pragma('integrity_check', { simple: true })).toBe('ok');
+      expect(snapshot.pragma('journal_mode', { simple: true })).toBe('delete');
+      expect(snapshot.prepare('SELECT count(*) AS count FROM sessions').get()).toEqual({ count: 0 });
+      expect(snapshot.prepare('SELECT amount_centavos FROM payments').get()).toEqual({ amount_centavos: 60000 });
+      expect(snapshot.prepare('SELECT amount_centavos FROM supplier_payments').get()).toEqual({ amount_centavos: 40000 });
+    } finally {
+      snapshot.close();
+    }
+    expect(await (await call('/workspace/audit?entity=backup')).json()).toMatchObject({ items: [{ action: 'backupCreated', actor: 'owner' }] });
+    expect(db.select().from(sessions).all()).toHaveLength(1);
+    db.insert(vehicleMakes).values({ name: 'Only added after the backup' }).run();
+
+    const invalid = join(directory.path, 'wrong-workspace.sqlite');
+    const unrelated = new Database(invalid);
+    unrelated.exec('CREATE TABLE invalid (id INTEGER PRIMARY KEY)');
+    unrelated.close();
+    const blocked = join(directory.path, 'blocked.sqlite');
+    await expect(restoreSnapshot(invalid, blocked)).rejects.toThrow(/Choose a Tint Shop backup/);
+    expect(existsSync(blocked)).toBe(false);
+    writeFileSync(blocked + '-wal', 'synthetic stale sidecar');
+    await expect(restoreSnapshot(archived, blocked)).rejects.toThrow(/sidecar already exists/);
+
+    const restoredPath = join(directory.path, 'restored.sqlite');
+    await expect(restoreSnapshot(archived, restoredPath)).resolves.toBe(restoredPath);
+    await expect(restoreSnapshot(archived, databasePath)).rejects.toThrow(/already exists/);
+    expect(existsSync(restoredPath + '-wal')).toBe(false);
+    expect(readFileSync(archived).equals(originalFile)).toBe(true);
+    await stopApi();
+    sqlite.close();
+
+    connection = openDatabase(restoredPath);
+    expect(connection.db.select().from(vehicleMakes).all()).toEqual([]);
+    expect(connection.db.select().from(auditLogs).all()).toContainEqual(expect.objectContaining({ action: 'restored', actor: 'system' }));
+    const restoredApi = await startApi();
+    expect((await restoredApi('/auth/session', { headers: { cookie: oldCookie } })).status).toBe(401);
+    const login = await restoredApi('/auth/login', loginRequest());
+    expect(login.status).toBe(200);
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0]!;
+    expect(await (await restoredApi('/finances/jobs/' + id, { headers: { cookie } })).json())
+      .toMatchObject({ receivedCentavos: 60000, dueCentavos: 90000, status: 'completed' });
+    expect(await (await restoredApi('/inventory/summary', { headers: { cookie } })).json())
+      .toMatchObject({ valueCentavos: 55000 });
+  }, 25000);
 });

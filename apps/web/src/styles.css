@@ -429,6 +429,12 @@ button:disabled { cursor: progress; opacity: .7; }
   .customer-profile-details { grid-template-columns: minmax(0, 1fr); }
 }
 
+.settings-panel + .settings-panel { @apply mt-4; }
+.settings-action { @apply mt-4; }
+.settings-recovery { @apply mt-5 border-t border-line pt-4; }
+.settings-recovery h3 { @apply text-sm font-semibold; }
+.settings-recovery p { @apply mt-1 text-sm text-muted; }
+.settings-recovery code { @apply mt-2 block rounded-lg bg-slate-50 px-3 py-2 text-sm; overflow-wrap: anywhere; }
 .dashboard-service-panel { @apply mt-4; }
 .report-workspace, .report-chart { min-width: 0; }
 .report-filter { @apply flex flex-wrap items-end gap-3 p-4; }

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { workspaceApplicationId } from './database/backups.js';
 import { openDatabase } from './database/connection.js';
 
 const config = loadConfig();
@@ -16,6 +17,10 @@ if (!existsSync(config.databasePath)) {
 }
 
 const connection = openDatabase(config.databasePath);
+if (connection.sqlite.pragma('application_id', { simple: true }) !== workspaceApplicationId) {
+  connection.sqlite.close();
+  throw new Error('The audit migration is required. Run npm run db:migrate first.');
+}
 const app = createApp({
   connection,
   origin: development ? config.devWebOrigin : config.publicOrigin,

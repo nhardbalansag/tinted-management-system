@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { roundCentavos } from '@tint/calculation-engine';
 import { businessDefaults } from '@tint/shared-types';
 import type { InventoryReservation, JobCosts, JobDetail, JobReservation, JobStatus, JobSummary, QuotationSnapshot } from '@tint/shared-types';
+import { appendAudit } from '../audit.js';
 import { getCalculatorStock } from '../calculator/stock.js';
 import { offset, search } from '../catalog-query.js';
 import type { DatabaseConnection } from '../database/connection.js';
@@ -211,5 +212,8 @@ export function changeJob(db: Db, id: number, command: JobChange) {
         changes.cancellationReason = command.reason;
     }
     tx.update(jobOrders).set(changes).where(eq(jobOrders.id, id)).run();
+    if (command.action === 'schedule' || command.action === 'replan') {
+      appendAudit(tx, { actor: 'owner', entity: 'job', entityId: id, action: command.action === 'schedule' ? 'scheduled' : 'replanned' });
+    }
   }, { behavior: 'immediate' });
 }

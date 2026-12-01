@@ -157,7 +157,17 @@ Earlier quotations with no saved vehicle body appear as Unclassified. Prior supp
 
 Forecasts use page-local assumptions and constant prices, variable costs per vehicle and fixed monthly expenses. The production build retained two upstream Zod annotation warnings.
 
+## TM12 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM12.1 Owner access and recovery | PASS | The private-route regression matrix denied anonymous reads and writes. The password verification limit rejected excess concurrent checks. Local recovery revoked all sessions and required the new password for sign-in. |
+| TM12.2 Audit history | PASS | Upgrade preserved TM11 data and started audit history at migration. Tests verified append-only entries, rollback of failed writes and one audit event per successful financial or job retry. Settings filtered owner and system activity by record type. |
+| TM12.3 Backup and restore | PASS | Exported a live WAL workspace after password confirmation. The snapshot passed integrity checks and had zero sessions. Restore rejected unrelated files and occupied destinations. A clean instance retained inventory value, completed jobs and customer and supplier payments. The browser download also restored successfully through the CLI. |
+| TM12.4 Verification | PASS | Lint, type checks, all 47 tests and the production build passed. Drizzle regeneration found no schema changes and npm audit found zero known vulnerabilities. Desktop and 390 px browser checks covered Settings, audit filtering, password confirmation and the backup dialog. |
+
+Restore publishes a new SQLite file and requires a fresh sign-in. The build retained two upstream Zod annotation warnings.
+
 ## Subsequent phases
-- [ ] TM12 Security and reliability
 - [ ] TM13 CNC integration
 - [ ] TM14 Production readiness

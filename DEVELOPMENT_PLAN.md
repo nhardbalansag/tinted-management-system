@@ -112,6 +112,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM11.2 | Monthly and annual simulations | Use editable PHP assumptions, compound monthly changes in volume and reconcile the first 12 months to annual revenue, costs and operating profit. Make example inputs identifiable. |
 | TM11.3 | Verification | Match the documented ₱3,500 selling price scenario and test declining volume, unreachable targets, exact rounding and supported input ranges. Verify the compiled owner workspace on desktop and narrow displays. |
 
+## TM12 · Security and reliability
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM12.1 | Owner access and recovery | Verify each private API boundary. Bound concurrent password verification and support a local masked password reset that revokes all existing sessions. |
+| TM12.2 | Audit history | Record account and business events with time, action, record identifier and actor. Business events commit with their source changes and history is append-only. Provide an owner-only view. |
+| TM12.3 | Backup and restore | Export a consistent standalone SQLite snapshot from a live workspace after owner reauthentication. Verify integrity and migrations, clear active sessions and restore to a new database. |
+| TM12.4 | Verification | Replay the TM11 upgrade and restore a snapshot to an isolated API instance. Verify preserved business records, session revocation, failed writes and retries, and the Settings workflows on desktop and narrow screens. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

@@ -11,11 +11,13 @@ export interface DatabaseConnection {
 export function openDatabase(path: string, { create = false } = {}): DatabaseConnection {
   const sqlite = new Database(path, { fileMustExist: !create, timeout: 5_000 });
   try {
+    sqlite.pragma('trusted_schema = OFF');
     sqlite.pragma('foreign_keys = ON');
     const journalMode = sqlite.pragma('journal_mode = WAL', { simple: true });
     if (path !== ':memory:' && journalMode !== 'wal') {
       throw new Error('SQLite could not enable WAL mode.');
     }
+    sqlite.pragma('synchronous = FULL');
     return { sqlite, db: drizzle(sqlite, { schema }) };
   } catch (error) {
     sqlite.close();
