@@ -19,7 +19,7 @@ function verifyIntegrity(sqlite: Database.Database) {
   }
 }
 
-function verifyWorkspace(sqlite: Database.Database, restoring: boolean) {
+export function verifyWorkspaceSchema(sqlite: Database.Database, restoring = false) {
   if (sqlite.pragma('application_id', { simple: true }) !== workspaceApplicationId) {
     throw new BackupError('Choose a Tint Shop backup created after applying the audit migration.');
   }
@@ -36,7 +36,8 @@ function verifyWorkspace(sqlite: Database.Database, restoring: boolean) {
   if (!history.length || history.length > expected.length || (!restoring && history.length !== expected.length) ||
     history.some(({ hash, createdAt }, index) => !knownHashes[index]?.has(hash) || createdAt !== expected[index]?.folderMillis) ||
     !sqlite.prepare('SELECT 1 FROM settings WHERE id = 1').get() ||
-    !sqlite.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'audit_logs' AND type = 'table'").get()) {
+    !sqlite.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'audit_logs' AND type = 'table'").get() ||
+    (!restoring && !sqlite.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'job_cut_plans' AND type = 'table'").get())) {
     throw new BackupError('The database does not match a supported Tint Shop schema.');
   }
 }
@@ -49,7 +50,7 @@ export async function prepareSnapshot(source: Database.Database, destination: st
     sqlite.pragma('trusted_schema = OFF');
     sqlite.pragma('foreign_keys = ON');
     sqlite.pragma('synchronous = FULL');
-    verifyWorkspace(sqlite, restoring);
+    verifyWorkspaceSchema(sqlite, restoring);
     verifyIntegrity(sqlite);
     if (sqlite.pragma('journal_mode = DELETE', { simple: true }) !== 'delete') {
       throw new BackupError('Could not make a standalone database snapshot.');

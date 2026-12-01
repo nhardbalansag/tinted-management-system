@@ -178,5 +178,13 @@ Restore publishes a new SQLite file and requires a fresh sign-in. The build reta
 
 The exports describe rectangular blanks in millimetres. AutoTint lists machine import as a future milestone. The build retained two upstream Zod annotation warnings. [AutoTint roadmap](https://github.com/nhardbalansag/autotint-cnc/blob/main/docs/ROADMAP.md)
 
-## Subsequent phases
-- [ ] TM14 Production readiness
+## TM14 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM14.1 Deployment setup | PASS | Built from a clean source archive on Windows with Node.js 24.12.0 and npm 11.6.2. The staged release installed with `npm ci --omit=dev`. The compiled migration replayed, the server returned ready, the staged `npm start` worked with a local `.env`, and the owner signed in. |
+| TM14.2 End-to-end verification | PASS | Purchased 10 rolls, settled the purchase, and issued, approved, installed and paid 200 synthetic jobs. Verified a quotation PDF, a CNC export through the compiled validator, and an idempotent payment retry. Reconciled ₱360,000 sales, ₱315,650 net operating profit, ₱329,650 net cash and ₱18,000 stock value. A live backup restored to a fresh database with identical reports and stock, and a fresh login was required. |
+| TM14.3 Performance | PASS | The installed release served 120 mixed reads with four concurrent clients at 31.4 ms median and 43.0 ms p95 on loopback. The entry JavaScript fell from 499.78 kB to 441.87 kB. Verified immutable caching for fingerprinted assets, HTML revalidation and a 404 for a missing chunk. |
+| TM14.4 Operations and release | PASS | Lint, type checks, all 53 tests and the production build passed from the clean archive. Drizzle reported no schema changes and npm audit found zero known vulnerabilities. Desktop checks verified that Materials, Inventory and Vehicles load and preserve sidebar state. At a 390 px viewport, mobile navigation opened Reports and reload preserved the route without horizontal page overflow. |
+
+TM0 through TM14 are complete. Deployment was verified with synthetic data on an isolated Windows installation. Live shop configuration remains a rollout step. The build retained two upstream Zod annotation warnings, and the native SQLite dependency still brings in the deprecated `prebuild-install` helper. [Deployment and recovery guide](docs/DEPLOYMENT.md)

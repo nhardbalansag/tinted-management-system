@@ -27,6 +27,8 @@
     "pretest": "tsc -b packages/shared-types packages/validation packages/calculation-engine",
     "test": "vitest run",
     "build": "tsc -b && vite build --config apps/web/vite.config.ts",
+    "release:stage": "node scripts/stage-release.mjs",
+    "release:verify": "node scripts/verify-release.mjs",
     "start": "node --env-file-if-exists=.env apps/api/dist/server.js"
   },
   "overrides": {

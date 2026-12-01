@@ -118,6 +118,10 @@ Default configuration requires no environment file. For overrides, copy `.env.ex
 
 Use the configured browser origin exactly, since the API checks it for sign-in and sign-out. Keep the database in a local directory outside cloud synchronization. Migration files are committed and safe to reapply in sequence. When you change the schema, run `npm run db:generate`, review the generated migration and run `npm run db:migrate`.
 
+## Stage a production release
+
+Build from a clean checkout, then use `npm run release:stage -- "path/to/new-release-folder"`. The staged workspace supports the compiled server, database migration, owner setup, backup, restore and cut-plan validation. Follow the setup and upgrade sequence in the operations guide. [Deployment and recovery guide](docs/DEPLOYMENT.md)
+
 ## Verify and run the built app
 
 ```sh

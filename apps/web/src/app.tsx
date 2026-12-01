@@ -1,17 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { InventoryLayout } from './features/inventory/inventory-layout.js';
-import { LotsView, MovementsView, ReceiptsView, RemnantsView, ReservationsView, StockView } from './features/inventory/inventory-views.js';
-import { CatalogLayout } from './features/materials/catalog-layout.js';
-import { CategoryDirectory, SupplierDirectory } from './features/materials/directories.js';
-import { MaterialList } from './features/materials/material-list.js';
 import { SignIn } from './features/sign-in.js';
-import { MakeDirectory, ModelDirectory, VehicleLayout } from './features/vehicles/vehicle-layout.js';
-import { VehicleTemplates } from './features/vehicles/vehicle-templates.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
 import { getOwnerSession, sessionExpiredEvent, sessionKey } from './lib/api.js';
 
+const InventoryLayout = lazy(() => import('./features/inventory/inventory-layout.js').then((module) => ({ default: module.InventoryLayout })));
+const LotsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.LotsView })));
+const MovementsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.MovementsView })));
+const ReceiptsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.ReceiptsView })));
+const RemnantsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.RemnantsView })));
+const ReservationsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.ReservationsView })));
+const StockView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.StockView })));
+const CatalogLayout = lazy(() => import('./features/materials/catalog-layout.js').then((module) => ({ default: module.CatalogLayout })));
+const CategoryDirectory = lazy(() => import('./features/materials/directories.js').then((module) => ({ default: module.CategoryDirectory })));
+const SupplierDirectory = lazy(() => import('./features/materials/directories.js').then((module) => ({ default: module.SupplierDirectory })));
+const MaterialList = lazy(() => import('./features/materials/material-list.js').then((module) => ({ default: module.MaterialList })));
+const MakeDirectory = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.MakeDirectory })));
+const ModelDirectory = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.ModelDirectory })));
+const VehicleLayout = lazy(() => import('./features/vehicles/vehicle-layout.js').then((module) => ({ default: module.VehicleLayout })));
+const VehicleTemplates = lazy(() => import('./features/vehicles/vehicle-templates.js').then((module) => ({ default: module.VehicleTemplates })));
 const WorkspaceSettings = lazy(() => import('./features/workspace-settings.js').then((module) => ({ default: module.WorkspaceSettings })));
 const AuditHistoryPage = lazy(() => import('./features/workspace-audit.js').then((module) => ({ default: module.AuditHistoryPage })));
 const Dashboard = lazy(() => import('./features/dashboard.js').then((module) => ({ default: module.Dashboard })));
@@ -83,9 +91,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<WorkspaceLayout owner={session.data} />}>
-        <Route index element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading dashboard…</p>}><Dashboard /></Suspense>
-        )} />
+        <Route index element={<Dashboard />} />
         <Route path="materials" element={<CatalogLayout />}>
           <Route index element={<MaterialList />} />
           <Route path="categories" element={<CategoryDirectory />} />
@@ -104,64 +110,34 @@ export function App() {
           <Route path="makes" element={<MakeDirectory />} />
           <Route path="models" element={<ModelDirectory />} />
         </Route>
-        <Route path="calculator" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading calculator…</p>}><CalculatorPage /></Suspense>
-        )} />
-        <Route path="services" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading service workspace…</p>}><ServicesLayout /></Suspense>
-        )}>
+        <Route path="calculator" element={<CalculatorPage />} />
+        <Route path="services" element={<ServicesLayout />}>
           <Route index element={<ServiceList />} />
           <Route path="packages/new" element={<ServiceEditor />} />
           <Route path="packages/:id" element={<ServiceEditor />} />
           <Route path="labor" element={<LaborRatesPage />} />
           <Route path="defaults" element={<PricingDefaultsPage />} />
         </Route>
-        <Route path="customers" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading customers…</p>}><CustomersPage /></Suspense>
-        )} />
-        <Route path="customers/:id" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading customer…</p>}><CustomerProfilePage /></Suspense>
-        )} />
-        <Route path="quotations" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading quotations…</p>}><QuotationsPage /></Suspense>
-        )} />
+        <Route path="customers" element={<CustomersPage />} />
+        <Route path="customers/:id" element={<CustomerProfilePage />} />
+        <Route path="quotations" element={<QuotationsPage />} />
         {['quotations/new', 'quotations/:id', 'quotations/:id/versions/:version'].map((path) => (
-          <Route key={path} path={path} element={(
-            <Suspense fallback={<p className="catalog-empty" role="status">Loading quotation…</p>}><QuotationPage /></Suspense>
-          )} />
+          <Route key={path} path={path} element={<QuotationPage />} />
         ))}
-        <Route path="job-orders" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading job orders…</p>}><JobOrdersPage /></Suspense>
-        )} />
-        <Route path="job-orders/:id" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading job order…</p>}><JobOrderPage /></Suspense>
-        )} />
-        <Route path="finances" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading finances…</p>}><FinanceLayout /></Suspense>
-        )}>
+        <Route path="job-orders" element={<JobOrdersPage />} />
+        <Route path="job-orders/:id" element={<JobOrderPage />} />
+        <Route path="finances" element={<FinanceLayout />}>
           <Route index element={<AccountsPage />} />
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="cash" element={<CashActivityPage />} />
           <Route path="categories" element={<ExpenseCategoriesPage />} />
         </Route>
-        <Route path="finances/jobs/:id" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading payment account…</p>}><JobPaymentsPage /></Suspense>
-        )} />
-        <Route path="finances/purchases/:id" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading supplier payments…</p>}><PurchasePaymentsPage /></Suspense>
-        )} />
-        <Route path="reports" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading reports…</p>}><ReportsPage /></Suspense>
-        )} />
-        <Route path="forecast" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading forecast…</p>}><ForecastPage /></Suspense>
-        )} />
-        <Route path="settings" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading settings…</p>}><WorkspaceSettings /></Suspense>
-        )} />
-        <Route path="settings/audit" element={(
-          <Suspense fallback={<p className="catalog-empty" role="status">Loading audit history…</p>}><AuditHistoryPage /></Suspense>
-        )} />
+        <Route path="finances/jobs/:id" element={<JobPaymentsPage />} />
+        <Route path="finances/purchases/:id" element={<PurchasePaymentsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="forecast" element={<ForecastPage />} />
+        <Route path="settings" element={<WorkspaceSettings />} />
+        <Route path="settings/audit" element={<AuditHistoryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

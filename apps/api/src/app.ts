@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import express from 'express';
 import type { CookieOptions, ErrorRequestHandler, Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -137,12 +137,21 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
   app.use('/api', api);
 
   if (webDirectory) {
-    app.use(express.static(webDirectory, { index: false, redirect: false }));
+    const assets = join(webDirectory, 'assets');
+    app.use(express.static(webDirectory, {
+      index: false,
+      redirect: false,
+      setHeaders(response, file) {
+        const fingerprinted = dirname(file) === assets && /-[\w-]{8}\.[a-z0-9]+$/i.test(basename(file));
+        response.setHeader('Cache-Control', fingerprinted ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    }));
     app.get('/{*path}', (req, res, next) => {
-      if (!req.accepts('html') || req.path.split('/').at(-1)?.includes('.')) {
+      if (!req.accepts('html') || req.path.startsWith('/assets/') || req.path.split('/').at(-1)?.includes('.')) {
         next();
         return;
       }
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(join(webDirectory, 'index.html'));
     });
   }

@@ -129,6 +129,15 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM13.2 | Layout and pattern files | Download a versioned job JSON document, dimensioned SVG per sheet and a versioned vehicle pattern JSON file. Reject stale, incomplete or closed job exports. |
 | TM13.3 | Offline handoff verification | Verify dimensions, units, offsets, remnant handling, orientation, pattern counts, legacy upgrades and read-only export behavior. Validate downloaded files offline and check the owner workflow on desktop and narrow screens. |
 
+## TM14 · Production readiness
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM14.1 | Deployment setup | Stage a standalone installation folder. Install production dependencies on Windows and verify migration, startup, health and owner sign-in. |
+| TM14.2 | End-to-end verification | Reconcile the purchase, supplier payment, quote, job completion, customer payment, stock and reports. Restore a verified backup to a fresh database and compare records. |
+| TM14.3 | Performance | Measure a representative workload with recorded data and concurrency. Verify the first-load bundle and static cache policy. |
+| TM14.4 | Operations and release | Document setup, upgrades and recovery. Run lint, type checks, tests, build and desktop and narrow browser checks. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

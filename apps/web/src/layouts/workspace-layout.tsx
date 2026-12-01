@@ -4,10 +4,11 @@ import {
   LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, TrendingUp, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
 import { logout, sessionKey } from '../lib/api.js';
+import { RouteContent } from './route-content.js';
 
 function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu?: () => void }) {
   return (
@@ -137,7 +138,7 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
           {signOut.isError && <p className="form-error" role="alert">Couldn’t sign out. Try again.</p>}
-          <Outlet />
+          <RouteContent path={pathname} title={title} />
         </main>
       </div>
     </div>
