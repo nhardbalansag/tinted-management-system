@@ -12,7 +12,7 @@ export class CalculationError extends Error {}
 
 interface PlanInput {
   mode: 'template' | 'custom';
-  windows: EstimateWindow[];
+  windows: (EstimateWindow & { sourceIndex?: number })[];
   supplies: SupplyUsage[];
   wasteBasisPoints: number;
   minOffcutEdgeMm: number;
@@ -52,7 +52,7 @@ function calculateSupplies(stock: CalculatorStock, requested: SupplyUsage[]): Su
   });
 }
 
-function estimateFilm(film: EstimateFilm, windows: EstimateWindow[], stock: CalculatorStock, input: PlanInput): FilmEstimate {
+function estimateFilm(film: EstimateFilm, windows: PlanInput['windows'], stock: CalculatorStock, input: PlanInput): FilmEstimate {
   let glassAreaMm2 = 0;
   let cutAreaMm2 = 0;
   const pieces: Piece[] = [];
@@ -62,7 +62,8 @@ function estimateFilm(film: EstimateFilm, windows: EstimateWindow[], stock: Calc
     glassAreaMm2 += window.widthMm * window.heightMm * window.quantity;
     cutAreaMm2 += widthMm * lengthMm * window.quantity;
     for (let copy = 0; copy < window.quantity; copy += 1) {
-      pieces.push({ name: window.name, widthMm, lengthMm, allowRotation: window.allowRotation });
+      pieces.push({ name: window.name, widthMm, lengthMm, allowRotation: window.allowRotation,
+        ...(window.sourceIndex === undefined ? {} : { sourceIndex: window.sourceIndex }) });
     }
   }
   const areaWithWasteMm2 = withWaste(cutAreaMm2, input.wasteBasisPoints);

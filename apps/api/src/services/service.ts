@@ -122,7 +122,8 @@ function serviceWindowsFor(db: Db, draft: ServiceInput, vehicleId: number | null
     const filmId = draft.filmId ?? window.filmId;
     if (filmId === null) throw new ServiceError(400, 'Choose a package film or assign a film to ' + window.name + ' in Vehicles.');
     const { name, widthMm, heightMm, quantity, allowanceMm } = window;
-    return { name, widthMm, heightMm, quantity, allowanceMm, filmId, allowRotation: draft.allowRotation };
+    return { name, widthMm, heightMm, quantity, allowanceMm, filmId, allowRotation: draft.allowRotation,
+      windowId: window.id, position: window.position };
   });
 }
 

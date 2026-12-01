@@ -12,6 +12,7 @@ import { getSqliteCode } from '../database/sqlite-error.js';
 import { InventoryError } from '../inventory/service.js';
 import { QuotationError } from '../quotations/pricing.js';
 import { completeJob, reverseJob } from './completion.js';
+import { cutPlanSheetSvg, getCutPlan, getCutPlanExport } from './cut-plan.js';
 import { changeJob, convertQuotation, findJobForQuotation, getJob, getJobStock, JobError, listJobs } from './service.js';
 
 function parse<T>(schema: ZodType<T>, input: unknown) {
@@ -36,6 +37,19 @@ export function createJobsRouter(db: DatabaseConnection['db']) {
   router.get('/for-quotation/:id', (req, res) => { res.json(findJobForQuotation(db, readId(req.params.id))); });
   router.get('/:id', (req, res) => { res.json(getJob(db, readId(req.params.id))); });
   router.get('/:id/stock', (req, res) => { res.json(getJobStock(db, readId(req.params.id))); });
+  router.get('/:id/cut-plan', (req, res) => { res.json(getCutPlan(db, readId(req.params.id))); });
+  router.get('/:id/cut-plan/:revision/download', (req, res) => {
+    const plan = getCutPlanExport(db, readId(req.params.id), readId(req.params.revision));
+    res.attachment('cut-plan-job-' + plan.jobId + '-r' + plan.planRevision + '.json').json(plan);
+  });
+  router.get('/:id/cut-plan/:revision/sheets/:sheetId/svg', (req, res) => {
+    const plan = getCutPlanExport(db, readId(req.params.id), readId(req.params.revision));
+    const sheetId = readId(req.params.sheetId);
+    const sheet = plan.sheets.find(({ id }) => id === sheetId);
+    if (!sheet) throw new JobError(404, 'The cut plan sheet was not found.');
+    res.attachment('cut-plan-job-' + plan.jobId + '-r' + plan.planRevision + '-sheet-' + sheet.id + '.svg')
+      .type('image/svg+xml').send(cutPlanSheetSvg(plan, sheet));
+  });
   router.post('/:id/schedule', (req, res) => {
     changeJob(db, readId(req.params.id), { action: 'schedule', ...parse(jobScheduleSchema, req.body) });
     res.sendStatus(204);

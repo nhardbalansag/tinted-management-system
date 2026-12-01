@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { JobDetail, JobStockOption } from '@tint/shared-types';
-import { jobSummarySchema } from '@tint/validation';
+import { cutPlanSchema, jobSummarySchema } from '@tint/validation';
 import { request } from '../../lib/api.js';
 import { inventoryKey } from '../inventory/inventory-api.js';
 import { catalogResource } from '../materials/catalog-api.js';
@@ -13,6 +13,14 @@ export function useJob(id: number) {
   return useQuery({
     queryKey: [...jobKey, 'detail', id],
     queryFn: ({ signal }) => request(base + '/' + id, { signal }) as Promise<JobDetail>,
+    retry: false,
+  });
+}
+
+export function useJobCutPlan(id: number) {
+  return useQuery({
+    queryKey: [...jobKey, 'cut-plan', id],
+    queryFn: async ({ signal }) => cutPlanSchema.nullable().parse(await request(base + '/' + id + '/cut-plan', { signal })),
     retry: false,
   });
 }

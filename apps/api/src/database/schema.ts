@@ -43,3 +43,5 @@ export * from './jobs-schema.js';
 export * from './finance-schema.js';
 
 export * from './audit-schema.js';
+
+export * from './cnc-schema.js';

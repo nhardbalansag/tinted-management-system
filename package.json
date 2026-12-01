@@ -21,6 +21,7 @@
     "owner:reset-password": "npm run owner:create -- --reset-password",
     "db:backup": "node --env-file-if-exists=.env --conditions=development --import=tsx apps/api/src/database/recovery-cli.ts backup",
     "db:restore": "node --env-file-if-exists=.env --conditions=development --import=tsx apps/api/src/database/recovery-cli.ts restore",
+    "cnc:validate": "node --conditions=development --import=tsx apps/api/src/cnc/validate-cli.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
     "pretest": "tsc -b packages/shared-types packages/validation packages/calculation-engine",

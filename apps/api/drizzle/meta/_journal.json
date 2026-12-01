@@ -78,6 +78,13 @@
       "when": 1796123174961,
       "tag": "0010_audit_history",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796125245235,
+      "tag": "0011_cnc_cut_plans",
+      "breakpoints": true
     }
   ]
 }

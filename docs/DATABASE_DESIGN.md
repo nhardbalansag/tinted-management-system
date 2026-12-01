@@ -123,8 +123,10 @@ The browser calculates each forecast from the current page inputs using the shar
 
 The audit migration sets the Tint Shop application marker. A standalone backup uses DELETE journaling and clears session rows and unused pages from the snapshot. Restore checks the migration lineage, schema marker, database integrity and foreign keys, applies any compatible pending migrations, clears sessions again and appends a restored event. The new database is published under a fresh filename. The application uses WAL, foreign-key checking, full synchronous commits and untrusted schema mode when opening the workspace database.
 
-## Future data domains
+## TM13 cut plans
 
-- TM13 adds cutting plans.
+`job_cut_plans` stores a versioned export snapshot by job and reservation revision. Creation and replan write the snapshot in the same transaction as the holds. Once saved, a revision is append-only. Older jobs can generate an export from their active holds without writing a new snapshot.
+
+Approved quotations continue to freeze the dimensions used for installation. Newly issued quotations also retain the template revision and window IDs and positions. The exported files carry film and geometry metadata. Personal records, payment data and costs remain in their respective tables.
 
 Use foreign keys and indexes on lookup and relationship columns. Keep transaction boundaries around writes that change multiple ledgers or balances. Keep finalized records and use linked reversals. Store costs in integer centavos and measurements in millimeters or explicitly named base units. Add lot and roll cost snapshots to job usage so historical reports survive changes in purchase prices.

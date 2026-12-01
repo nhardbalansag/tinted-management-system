@@ -17,9 +17,10 @@ if (!existsSync(config.databasePath)) {
 }
 
 const connection = openDatabase(config.databasePath);
-if (connection.sqlite.pragma('application_id', { simple: true }) !== workspaceApplicationId) {
+if (connection.sqlite.pragma('application_id', { simple: true }) !== workspaceApplicationId ||
+  !connection.sqlite.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'job_cut_plans'").get()) {
   connection.sqlite.close();
-  throw new Error('The audit migration is required. Run npm run db:migrate first.');
+  throw new Error('The workspace database needs migration. Run npm run db:migrate first.');
 }
 const app = createApp({
   connection,

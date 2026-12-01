@@ -168,6 +168,15 @@ Forecasts use page-local assumptions and constant prices, variable costs per veh
 
 Restore publishes a new SQLite file and requires a fresh sign-in. The build retained two upstream Zod annotation warnings.
 
+## TM13 · Complete and verified
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TM13.1 Reserved film layouts | PASS | Immutable revisions were saved with reservation changes. Fixtures used the approved dimensions after a template edit, placed permitted rotations and a remnant, and accounted for successive offsets on the same roll. The TM12 upgrade replayed and an earlier job generated a layout from existing holds. |
+| TM13.2 Layout and pattern files | PASS | Owner-only exports rejected incomplete, stale and closed plans. Verified JSON job and vehicle files and per-sheet SVG. Downloading preserved the inventory quantities, movements and reservation rows. |
+| TM13.3 Offline handoff verification | PASS | Both JSON files downloaded in the browser passed offline validation. The SVG and JSON agreed on the 1,000 × 462 mm sheet and both 500 × 420 mm blanks. Desktop and 390 px checks covered job downloads and vehicle metadata. Lint, type checks, all 53 tests and the production build passed. Drizzle regeneration found no schema changes and npm audit found zero known vulnerabilities. |
+
+The exports describe rectangular blanks in millimetres. AutoTint lists machine import as a future milestone. The build retained two upstream Zod annotation warnings. [AutoTint roadmap](https://github.com/nhardbalansag/autotint-cnc/blob/main/docs/ROADMAP.md)
+
 ## Subsequent phases
-- [ ] TM13 CNC integration
 - [ ] TM14 Production readiness

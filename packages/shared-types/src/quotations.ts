@@ -71,6 +71,7 @@ export interface QuotationSnapshot {
   vehicle: { label: string; plate: string | null } | null;
   templateId: number | null;
   vehicleBody?: VehicleBody | null;
+  templateRevision?: number | null;
   offer: Omit<QuotationInput, 'lines' | 'customerId' | 'customerVehicleId' | 'templateId'>;
   pricingDefaults: PricingDefaults;
   lines: QuotationLineEstimate[];

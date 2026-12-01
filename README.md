@@ -98,6 +98,12 @@ These snapshots contain customer records, financial records and the owner passwo
 
 Set `DATABASE_PATH` to the recovered file. Use a separate `PORT` and matching `PUBLIC_ORIGIN` to verify owner sign-in, inventory, jobs and balances in an isolated instance. Then stop the regular instance and configure it to use the recovered path. Restore requires a fresh sign-in with the password from the backup. To reset that password, point `DATABASE_PATH` at the intended database and run `npm run owner:reset-password` in an interactive terminal. The reset revokes every existing session.
 
+## Export film layouts and vehicle patterns
+
+Open an active job's **Film cut plan** to review the approved patterns against its reserved rolls and remnants. Once every film piece fits, download the complete JSON plan and an SVG for each sheet. The SVG shows rectangular film blanks in millimetres. Verify final window contours before cutting.
+
+In **Vehicles**, open a measurement template and choose **Download vehicle pattern JSON** to export its revision and window metadata. Run `npm run cnc:validate -- "path/to/export.json"` to check either JSON file offline. [AutoTint handoff contract](docs/AUTOTINT_HANDOFF.md)
+
 ## Local configuration
 
 Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.

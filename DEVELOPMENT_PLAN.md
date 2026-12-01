@@ -121,6 +121,14 @@ Phases are authorized individually. Each phase ships a working increment, docume
 | TM12.3 | Backup and restore | Export a consistent standalone SQLite snapshot from a live workspace after owner reauthentication. Verify integrity and migrations, clear active sessions and restore to a new database. |
 | TM12.4 | Verification | Replay the TM11 upgrade and restore a snapshot to an isolated API instance. Verify preserved business records, session revocation, failed writes and retries, and the Settings workflows on desktop and narrow screens. |
 
+## TM13 · CNC integration
+
+| ID | Subphase | Acceptance criterion |
+| --- | --- | --- |
+| TM13.1 | Reserved film layouts | Store immutable cut-plan revisions when film is reserved or replanned. Use approved window measurements, allowance and orientation. Support existing open jobs using their current holds. |
+| TM13.2 | Layout and pattern files | Download a versioned job JSON document, dimensioned SVG per sheet and a versioned vehicle pattern JSON file. Reject stale, incomplete or closed job exports. |
+| TM13.3 | Offline handoff verification | Verify dimensions, units, offsets, remnant handling, orientation, pattern counts, legacy upgrades and read-only export behavior. Validate downloaded files offline and check the owner workflow on desktop and narrow screens. |
+
 ## Business modules
 
 | Phase | Depends on | Subphases and deliverable | Exit criteria |

@@ -1,4 +1,5 @@
 import type { StockUnitCode } from './materials.js';
+import type { WindowPosition } from './vehicles.js';
 
 export const calculatorLimits = { rows: 30, pieces: 500, wasteBasisPoints: 10_000, offcutEdgeMm: 10_000 } as const;
 
@@ -10,6 +11,8 @@ export interface EstimateWindow {
   allowanceMm: number;
   filmId: number;
   allowRotation: boolean;
+  windowId?: number;
+  position?: WindowPosition;
 }
 
 export interface SupplyUsage {
@@ -104,6 +107,7 @@ export interface CutRectangle {
 
 export interface CutPiece extends CutRectangle {
   name: string;
+  sourceIndex?: number;
   rotated: boolean;
 }
 

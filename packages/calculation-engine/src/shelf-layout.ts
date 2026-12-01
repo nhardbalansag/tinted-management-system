@@ -3,6 +3,7 @@ import { allocateStockCost } from './inventory.js';
 
 export interface Piece {
   name: string;
+  sourceIndex?: number;
   widthMm: number;
   lengthMm: number;
   allowRotation: boolean;
@@ -70,13 +71,14 @@ function choosePlacement(sheets: Sheet[], piece: Piece, waste: number): Placemen
   return best;
 }
 
-function place({ sheet, shelf, widthMm, lengthMm, rotated }: Placement, name: string) {
+function place({ sheet, shelf, widthMm, lengthMm, rotated }: Placement, { name, sourceIndex }: Piece) {
   if (!shelf) {
     shelf = { alongMm: sheet.layoutLengthMm, lengthMm, usedWidthMm: 0, pieces: [] };
     sheet.shelves.push(shelf);
     sheet.layoutLengthMm += shelf.lengthMm;
   }
-  shelf.pieces.push({ acrossMm: shelf.usedWidthMm, alongMm: shelf.alongMm, widthMm, lengthMm, rotated, name });
+  shelf.pieces.push({ acrossMm: shelf.usedWidthMm, alongMm: shelf.alongMm, widthMm, lengthMm, rotated, name,
+    ...(sourceIndex === undefined ? {} : { sourceIndex }) });
   shelf.usedWidthMm += widthMm;
 }
 
@@ -127,7 +129,7 @@ export function packFilm(pieces: Piece[], rolls: EstimateRoll[], remnants: Estim
     || b.widthMm * b.lengthMm - a.widthMm * a.lengthMm);
   for (const piece of ordered) {
     const chosen = choosePlacement(remnantSheets, piece, 0) ?? choosePlacement(rollSheets, piece, waste);
-    if (chosen) place(chosen, piece.name);
+    if (chosen) place(chosen, piece);
     else unplaced.push({ name: piece.name, widthMm: piece.widthMm, lengthMm: piece.lengthMm });
   }
 

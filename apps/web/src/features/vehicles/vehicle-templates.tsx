@@ -64,7 +64,11 @@ function TemplateDetails({ vehicle, close }: { vehicle: VehicleVariantSummary; c
           ) : <p>No window measurements have been added.</p>}
         </>
       )}
-      <div className="catalog-dialog-actions"><button className="button-secondary" onClick={close}>Close</button></div>
+      <div className="catalog-dialog-actions">
+        {item && item.windows.length > 0 && <a className="button-secondary" download
+          href={'/api/vehicles/templates/' + item.id + '/pattern/' + item.revision}>Download vehicle pattern JSON</a>}
+        <button className="button-secondary" onClick={close}>Close</button>
+      </div>
     </CatalogDialog>
   );
 }

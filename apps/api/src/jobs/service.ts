@@ -160,7 +160,7 @@ export function convertQuotation(db: Db, quotationId: number) {
       vehicleLabel: vehicle ? [vehicle.label, vehicle.plate].filter(Boolean).join(' · ') : '',
       salesCentavos: version.sellingCentavos, createdAt: now, createdOn: businessDate.format(now), updatedAt: now, shortages: [],
     }).returning({ id: jobOrders.id }).get().id;
-    const shortages = reserveJobStock(tx, id, version.snapshot, now);
+    const shortages = reserveJobStock(tx, { id, revision: 1, quotationVersion: version.version }, version.snapshot, now);
     tx.update(jobOrders).set({ shortages }).where(eq(jobOrders.id, id)).run();
     return { id, replayed: false };
   }, { behavior: 'immediate' });
@@ -203,7 +203,7 @@ export function changeJob(db: Db, id: number, command: JobChange) {
         break;
       case 'replan':
         closeJobReservations(tx, id, 'replanned', now);
-        changes.shortages = reserveJobStock(tx, id, jobSnapshot(tx, job), now);
+        changes.shortages = reserveJobStock(tx, { ...job, revision: job.revision + 1 }, jobSnapshot(tx, job), now);
         break;
       case 'cancel':
         closeJobReservations(tx, id, 'cancelled', now);

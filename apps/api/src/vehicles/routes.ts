@@ -11,6 +11,7 @@ import type { DatabaseConnection } from '../database/connection.js';
 import { materials } from '../database/materials-schema.js';
 import { getSqliteCode } from '../database/sqlite-error.js';
 import { vehicleMakes, vehicleModels, vehicleVariants } from '../database/vehicles-schema.js';
+import { vehiclePatternFile } from './pattern.js';
 import { getVariant, listVariants, saveVariant, VehicleError } from './service.js';
 
 function parse<T>(schema: ZodType<T>, raw: unknown) {
@@ -117,6 +118,10 @@ export function createVehiclesRouter(db: DatabaseConnection['db']) {
 
   router.get('/templates', (req, res) => { res.json(listVariants(db, parse(vehicleQuerySchema, req.query))); });
   router.get('/templates/:id', (req, res) => { res.json(getVariant(db, recordId(req.params.id))); });
+  router.get('/templates/:id/pattern/:revision', (req, res) => {
+    const file = vehiclePatternFile(getVariant(db, recordId(req.params.id)), recordId(req.params.revision));
+    res.attachment('vehicle-pattern-' + file.template.id + '-r' + file.template.revision + '.json').json(file);
+  });
   router.post('/templates', (req, res) => {
     const values = parse(variantInputSchema, req.body);
     res.status(201).json(write(() => saveVariant(db, values), messages));

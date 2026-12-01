@@ -12,6 +12,7 @@ import { CatalogDialog, CatalogLoadError, CatalogPager, CatalogRows, CatalogSear
 import { formatPesos } from '../materials/format.js';
 import { jobResource, useJob, useJobAction } from './job-api.js';
 import { CompletionDialog } from './job-completion.js';
+import { JobCutPlan } from './job-cut-plan.js';
 
 const days = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });
 
@@ -281,6 +282,7 @@ function JobData({ id }: { id: number }) {
           <JobCostSummary job={job} />
         </div>
         <Reservations job={job} />
+        {(job.status === 'scheduled' || job.status === 'inProgress') && <JobCutPlan id={job.id} />}
         <CompletionRecord job={job} />
       </div>
     </>

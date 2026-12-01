@@ -107,6 +107,7 @@ export function estimateQuotation(db: Db, input: QuotationInput): QuotationEstim
     const { shopName, shopContact, validUntil, terms, warranty } = input;
     const snapshot: QuotationSnapshot = {
       vehicleBody: variant?.body ?? null,
+      templateRevision: variant?.revision ?? null,
       schemaVersion: 1, customer: subject.customer, customerVehicleId: registeredVehicle?.id ?? null, vehicle, templateId: subject.templateId,
       offer: { shopName, shopContact, validUntil, terms, warranty }, pricingDefaults, lines, totals: totalsFor(lines),
     };

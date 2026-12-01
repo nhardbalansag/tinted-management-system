@@ -3,7 +3,10 @@ import { afterEstimatedDraw, calculateFilmPlan } from '@tint/calculation-engine'
 import type { CalculatorStock, JobStockOption, JobUsageInput, QuotationSnapshot, ReservationRelease } from '@tint/shared-types';
 import { getCalculatorStock } from '../calculator/stock.js';
 import type { DatabaseConnection } from '../database/connection.js';
+import { jobCutPlans } from '../database/cnc-schema.js';
 import { stockReservations } from '../database/jobs-schema.js';
+import { buildCutPlan } from './cut-plan-data.js';
+import type { CutPlanJob } from './cut-plan-data.js';
 
 type Db = DatabaseConnection['db'];
 type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -29,12 +32,10 @@ export function jobStockOptions(stock: CalculatorStock): JobStockOption[] {
   ];
 }
 
-export function reserveJobStock(tx: Transaction, jobId: number, snapshot: QuotationSnapshot, now: number) {
-  let stock = getCalculatorStock(tx);
-  const options = new Map(jobStockOptions(stock).map((row) => [stockKey(row.kind, row.id), row]));
+export function planJobStock(snapshot: QuotationSnapshot, initialStock: CalculatorStock) {
   const frozen = new Map(snapshot.lines.flatMap(({ materials }) => materials.map((item) => [item.id, item])));
-  stock = {
-    ...stock,
+  let stock: CalculatorStock = {
+    ...initialStock,
     films: [...frozen.values()].flatMap((item) => item.rollWidthMm === null ? [] : [{
       id: item.id, code: item.code, name: item.name, widthMm: item.rollWidthMm,
       lengthMm: item.purchaseQuantityBase, costCentavos: item.purchaseCostCentavos,
@@ -45,15 +46,27 @@ export function reserveJobStock(tx: Transaction, jobId: number, snapshot: Quotat
     }]),
   };
 
+  return snapshot.lines.map((line) => {
+    const plan = calculateFilmPlan({
+      mode: 'template', windows: line.windows.map((window, sourceIndex) => ({ ...window, sourceIndex })),
+      supplies: line.service.consumables, wasteBasisPoints: line.service.wasteBasisPoints,
+      minOffcutEdgeMm: 100, useRemnants: true,
+    }, stock);
+    stock = afterEstimatedDraw(stock, plan);
+    return plan;
+  });
+}
+
+export function reserveJobStock(tx: Transaction, job: CutPlanJob, snapshot: QuotationSnapshot, now: number) {
+  const stock = getCalculatorStock(tx);
+  const options = new Map(jobStockOptions(stock).map((row) => [stockKey(row.kind, row.id), row]));
+  const calculations = planJobStock(snapshot, stock);
   const wanted = new Map<string, number>();
   const shortages: string[] = [];
   const add = (key: string, quantityBase: number) => wanted.set(key, (wanted.get(key) ?? 0) + quantityBase);
 
-  for (const line of snapshot.lines) {
-    const plan = calculateFilmPlan({
-      mode: 'template', windows: line.windows, supplies: line.service.consumables,
-      wasteBasisPoints: line.service.wasteBasisPoints, minOffcutEdgeMm: 100, useRemnants: true,
-    }, stock);
+  for (const [index, plan] of calculations.entries()) {
+    const line = snapshot.lines[index]!;
 
     for (const film of plan.films) {
       for (const placement of film.plans) {
@@ -68,7 +81,6 @@ export function reserveJobStock(tx: Transaction, jobId: number, snapshot: Quotat
         shortages.push(line.service.name + ' · ' + supply.name + ' · short by ' + missing + ' ' + supply.stockUnit);
       }
     }
-    stock = afterEstimatedDraw(stock, plan);
   }
 
   const reservations: (typeof stockReservations.$inferInsert)[] = [];
@@ -76,13 +88,15 @@ export function reserveJobStock(tx: Transaction, jobId: number, snapshot: Quotat
     const option = options.get(key);
     if (!option) throw new Error('The stock estimate returned an unknown reservation target.');
     reservations.push({
-      jobId, lotId: option.kind === 'remnant' ? null : option.id, remnantId: option.kind === 'remnant' ? option.id : null,
+      jobId: job.id, lotId: option.kind === 'remnant' ? null : option.id, remnantId: option.kind === 'remnant' ? option.id : null,
       materialName: option.materialName, stockUnit: option.stockUnit, quantityBase, reservedAt: now,
     });
   }
   for (let start = 0; start < reservations.length; start += 100) {
     tx.insert(stockReservations).values(reservations.slice(start, start + 100)).run();
   }
+  const cutPlan = buildCutPlan(job, snapshot, calculations, now);
+  if (cutPlan) tx.insert(jobCutPlans).values({ jobId: job.id, planRevision: job.revision, snapshot: cutPlan }).run();
   return shortages;
 }
 

@@ -10,12 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { businessDefaults, units as unitDefinitions } from '@tint/shared-types';
 import type {
   ActualCalculation, AuditEntry, CalculatorOptions, CashEntry, CashTotals, CatalogPage, CustomerProfile, CustomerServiceEntry, CustomerSummary, CustomerVehicleInput,
-  Expense, ExpenseInput, FinancialReport, JobAccount, PaymentInput, PaymentRefundInput, PurchaseAccount,
+  CutPlan, Expense, ExpenseInput, FinancialReport, JobAccount, PaymentInput, PaymentRefundInput, PurchaseAccount,
   InventoryLot, InventoryMovement, InventoryReceiptDetail, InventoryRemnant, InventoryReservation, InventorySummary, JobCompletionInput, JobDetail,
   Material, MaterialInput, PlannedCalculation, QuotationDetail, QuotationEstimate, QuotationInput, QuotationVersion,
   ReceiptInput, ServiceInput, ServicePackage, ServicePreview, StockMovementInput,
-  SupplierInput, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
+  SupplierInput, VehiclePatternFile, VehicleVariant, VehicleVariantInput, VehicleVariantSummary,
 } from '@tint/shared-types';
+import { cutPlanExportSchema, vehiclePatternFileSchema } from '@tint/validation';
 import { createApp } from '../apps/api/src/app.js';
 import { AuthenticationBusy, createOwner, resetOwnerPassword, signInOwner } from '../apps/api/src/auth.js';
 import { restoreSnapshot, workspaceApplicationId } from '../apps/api/src/database/backups.js';
@@ -25,7 +26,7 @@ import { applyMigrations } from '../apps/api/src/database/migrations.js';
 import {
   auditLogs, customers, customerServiceHistory, customerVehicles, expenseCategories, expenses, filmRemnants, inventoryLots, materialCategories, materials,
   paymentRefunds, payments, pricingDefaults, purchases,
-  jobCompletions, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
+  jobCompletions, jobCutPlans, jobOrders, jobReversals, laborRates, quotationVersions, quotations, servicePackages, sessions, settings, stockMovements,
   stockReservations, supplierPayments, supplierRefunds, suppliers,
   units, users, vehicleMakes, vehicleModels, vehicleWindows,
 } from '../apps/api/src/database/schema.js';
@@ -34,6 +35,7 @@ import { recordPayment } from '../apps/api/src/finance/accounts.js';
 import { recordOutgoing, recordReceipt, reverseMovement } from '../apps/api/src/inventory/service.js';
 import { changeJob, convertQuotation } from '../apps/api/src/jobs/service.js';
 import { completeJob, reverseJob } from '../apps/api/src/jobs/completion.js';
+import { getCutPlan } from '../apps/api/src/jobs/cut-plan.js';
 import { estimateQuotation } from '../apps/api/src/quotations/pricing.js';
 import { decideQuotation, issueQuotation, reviseQuotation, saveQuotation } from '../apps/api/src/quotations/service.js';
 import { saveServicePackage } from '../apps/api/src/services/service.js';
@@ -105,7 +107,7 @@ describe('SQLite and the Express API', () => {
       "INSERT INTO users VALUES (2, 'third@example.test', 'test hash', 0)",
     )).toThrow(/CHECK/);
     const migrations = connection.sqlite.prepare('SELECT COUNT(*) AS count FROM __drizzle_migrations').get();
-    expect(migrations).toEqual({ count: 11 });
+    expect(migrations).toEqual({ count: 12 });
   });
 
   it('reports readiness, denies anonymous access, and returns public JSON errors', async () => {
@@ -1920,4 +1922,170 @@ describe('workspace security, audit history and recovery', () => {
     expect(await (await restoredApi('/inventory/summary', { headers: { cookie } })).json())
       .toMatchObject({ valueCentavos: 55000 });
   }, 25000);
+});
+
+function cncFixture(db: DatabaseConnection['db']) {
+  const filmId = reportingFilm(db, 'Synthetic cutting film', 45000);
+  const make = db.insert(vehicleMakes).values({ name: 'Synthetic cut make' }).returning().get();
+  const model = db.insert(vehicleModels).values({ makeId: make.id, name: 'Synthetic cut model' }).returning().get();
+  const positions = ['frontSide', 'quarter', 'rearSide'] as const;
+  const template: VehicleVariantInput = {
+    modelId: model.id, name: 'Synthetic template', generation: '', body: 'sedan', yearFrom: 2024, yearTo: 2024,
+    imageUrl: '', notes: 'Private synthetic template notes',
+    windows: [[1200, 500, 2], [400, 300, 1], [700, 400, 1]].map(([widthMm, heightMm, quantity], index) => ({
+      id: null, name: 'Synthetic pane <A&>', position: positions[index]!, widthMm: widthMm!, heightMm: heightMm!,
+      allowanceMm: 10, quantity: quantity!, optional: false, filmId, vltBasisPoints: 2000,
+    })),
+  };
+  const { id: templateId } = saveVariant(db, template);
+  const { id: customerId } = db.insert(customers).values({
+    name: 'Private synthetic cut customer', phone: '', email: '', address: '', notes: '',
+  }).returning().get();
+  const packages = positions.map((position, index) => saveServicePackage(db, {
+    name: 'Synthetic cut service ' + (index + 1), description: '', coverage: 'positions', positions: [position],
+    includeOptional: false, filmId, wasteBasisPoints: index === 0 ? 1000 : 0, allowRotation: index === 0,
+    consumables: [], laborRateId: null, laborMinutes: 0, equipmentCentavos: 0, additionalCentavos: 0,
+    overhead: { type: 'fixed', value: 0 }, rule: { method: 'manual', value: 150000 }, vehicleRates: [],
+  }).id);
+  const quote: QuotationInput = {
+    customerId, customerVehicleId: null, templateId, shopName: 'Synthetic tint shop', shopContact: '',
+    validUntil: '2099-12-31', terms: 'Synthetic terms', warranty: 'Synthetic warranty',
+    lines: packages.map((packageId) => ({ packageId, discount: { type: 'percent', value: 0 } })),
+  };
+  const quoteId = saveQuotation(db, quote).id;
+  const number = issueQuotation(db, quoteId, 1, estimateQuotation(db, quote).token).number;
+  decideQuotation(db, quoteId, { revision: 2, version: 1, outcome: 'approved', reference: '' });
+  return { filmId, quoteId, number, templateId, template };
+}
+
+function cncRoll(db: DatabaseConnection['db'], materialId: number) {
+  recordReceipt(db, {
+    requestId: randomUUID(), source: 'opening', supplierId: null, receivedOn: '2024-08-10', reference: '', note: '',
+    lines: [{ materialId, widthMm: 1000, quantityBase: 6000, rollCount: 1, costCentavos: 45000 }],
+  });
+  return db.select().from(inventoryLots).get()!.id;
+}
+
+describe('offline CNC exports', () => {
+  it('binds a complete cut export to current reservations and preserves approved pattern geometry', async () => {
+    const { api, call, post } = await financeApi();
+    const { db, sqlite } = connection;
+    const { filmId, quoteId, templateId, template } = cncFixture(db);
+    const { id } = convertQuotation(db, quoteId);
+    expect(convertQuotation(db, quoteId)).toEqual({ id, replayed: true });
+    const path = '/job-orders/' + id;
+    const cut = path + '/cut-plan';
+    const pattern = '/vehicles/templates/' + templateId + '/pattern';
+    expect((await api(cut)).status).toBe(401);
+    expect((await api(cut + '/1/download')).status).toBe(401);
+    expect((await api(cut + '/1/sheets/1/svg')).status).toBe(401);
+    expect((await api(pattern + '/1')).status).toBe(401);
+    const initial = await (await call(cut)).json() as CutPlan;
+    expect(initial).toMatchObject({ planRevision: 1, sheets: [], template: { id: templateId, revision: 1 },
+      unplaced: [{ patternId: 1, quantity: 2 }, { patternId: 2, quantity: 1 }, { patternId: 3, quantity: 1 }] });
+    expect((await call(cut + '/1/download')).status).toBe(409);
+    expect(db.select().from(jobCutPlans).all()).toHaveLength(1);
+
+    const savedTemplate = getVariant(db, templateId);
+    const firstWindowId = savedTemplate.windows[0]!.id;
+    saveVariant(db, {
+      ...template, windows: savedTemplate.windows.map((window) => ({
+        ...window, widthMm: window.id === firstWindowId ? 1300 : window.widthMm,
+      })),
+    }, { id: templateId, revision: 1 });
+    expect((await call(pattern + '/1')).status).toBe(409);
+    const patternResponse = await call(pattern + '/2');
+    expect(patternResponse.headers.get('content-disposition')).toContain('vehicle-pattern-' + templateId + '-r2.json');
+    const vehiclePattern = vehiclePatternFileSchema.parse(await patternResponse.json()) as VehiclePatternFile;
+    expect(vehiclePattern.windows[0]).toMatchObject({ glassWidthMm: 1300, id: firstWindowId });
+    expect(JSON.stringify(vehiclePattern)).not.toContain('Private synthetic template notes');
+
+    const lotId = cncRoll(db, filmId);
+    recordOutgoing(db, { requestId: randomUUID(), lotId, remnantId: null, reason: 'used', quantityBase: 600,
+      remnant: { widthMm: 600, lengthMm: 500 }, note: 'Synthetic offcut' });
+    const remnant = db.select().from(filmRemnants).get()!;
+    expect((await post(path + '/replan', { revision: 1 })).status).toBe(204);
+    expect((await call(cut + '/1/download')).status).toBe(409);
+    const lotsBefore = db.select().from(inventoryLots).all();
+    const movementsBefore = db.select().from(stockMovements).all();
+    const holdsBefore = db.select().from(stockReservations).all();
+
+    const response = await call(cut + '/2/download');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-disposition')).toContain('cut-plan-job-' + id + '-r2.json');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const plan = cutPlanExportSchema.parse(await response.json());
+    expect(plan).toMatchObject({
+      planRevision: 2, quotationVersion: 1, units: 'mm', template: { id: templateId, revision: 1 }, unplaced: [],
+      patterns: [
+        { id: 1, windowId: firstWindowId, glassWidthMm: 1200, allowRotation: true, quantity: 2 },
+        { id: 2, position: 'quarter', glassWidthMm: 400, allowRotation: false },
+        { id: 3, position: 'rearSide', glassWidthMm: 700, allowRotation: false },
+      ],
+      sheets: [
+        { id: 1, source: { kind: 'roll', id: lotId, offsetAlongMm: 0 }, widthMm: 1000, lengthMm: 2684,
+          layoutLengthMm: 2440, bufferLengthMm: 244, placements: [
+            { patternId: 1, acrossMm: 0, alongMm: 0, widthMm: 520, lengthMm: 1220, rotation: 90 },
+            { patternId: 1, acrossMm: 0, alongMm: 1220, widthMm: 520, lengthMm: 1220, rotation: 90 },
+          ] },
+        { id: 2, source: { kind: 'remnant', id: remnant.id, offsetAlongMm: 0 }, widthMm: 600, lengthMm: 500,
+          placements: [{ patternId: 2, rotation: 0, widthMm: 420, lengthMm: 320 }] },
+        { id: 3, source: { kind: 'roll', id: lotId, offsetAlongMm: 2684 }, lengthMm: 420,
+          placements: [{ patternId: 3, rotation: 0, widthMm: 720, lengthMm: 420 }] },
+      ],
+    });
+    expect(JSON.stringify(plan)).not.toMatch(/Private synthetic cut customer|centavos|password/i);
+    const svg = await call(cut + '/2/sheets/1/svg');
+    expect(svg.headers.get('content-type')).toContain('image/svg+xml');
+    const geometry = await svg.text();
+    expect(geometry).toContain('width="1000mm" height="2684mm"');
+    expect(geometry).toContain('<rect x="0" y="1220" width="520" height="1220" data-pattern-id="1"/>');
+    expect(geometry.match(/<rect /g)).toHaveLength(2);
+    expect(geometry).not.toContain('<A&>');
+    expect((await call(cut + '/2/sheets/99/svg')).status).toBe(404);
+    expect(db.select().from(inventoryLots).all()).toEqual(lotsBefore);
+    expect(db.select().from(stockMovements).all()).toEqual(movementsBefore);
+    expect(db.select().from(stockReservations).all()).toEqual(holdsBefore);
+    expect(holdsBefore.find((hold) => hold.lotId === lotId)?.quantityBase).toBe(3104);
+    expect(db.select().from(jobCutPlans).all().map(({ planRevision }) => planRevision)).toEqual([1, 2]);
+    expect(() => sqlite.exec('DELETE FROM job_cut_plans')).toThrow(/immutable/);
+    expect(() => sqlite.exec('UPDATE job_cut_plans SET snapshot = snapshot')).toThrow(/immutable/);
+    expect((await post(path + '/cancel', { revision: 2, reason: 'Synthetic cancelled cut' })).status).toBe(204);
+    expect((await call(cut + '/2/download')).status).toBe(409);
+    expect(db.select().from(jobCutPlans).all()).toHaveLength(2);
+  }, 25000);
+
+  it('replays the TM12 upgrade and generates a legacy layout from held stock without modifying the job', () => {
+    const original = new URL('../apps/api/drizzle/', import.meta.url);
+    const baseline = join(directory.path, 'tm12-migrations');
+    mkdirSync(join(baseline, 'meta'), { recursive: true });
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', original), 'utf8'));
+    const entries = journal.entries.slice(0, 11) as { tag: string }[];
+    for (const { tag } of entries) copyFileSync(new URL(tag + '.sql', original), join(baseline, tag + '.sql'));
+    writeFileSync(join(baseline, 'meta', '_journal.json'), JSON.stringify({ ...journal, entries }));
+    const previous = openDatabase(join(directory.path, 'tm13-upgrade.sqlite'), { create: true });
+    try {
+      migrate(previous.db, { migrationsFolder: baseline });
+      const { db } = previous;
+      const { quoteId, number, filmId } = cncFixture(db);
+      const lotId = cncRoll(db, filmId);
+      const now = Date.now();
+      const job = db.insert(jobOrders).values({ quotationId: quoteId, quotationVersion: 1, quotationNumber: number,
+        customerName: 'Synthetic legacy job', vehicleLabel: '', salesCentavos: 450000, createdAt: now, updatedAt: now,
+        createdOn: '2024-08-10', shortages: [] }).returning().get();
+      const hold = db.insert(stockReservations).values({
+        jobId: job.id, lotId, materialName: 'Synthetic cutting film', stockUnit: 'mm', quantityBase: 5000, reservedAt: now,
+      }).returning().get();
+      applyMigrations(previous);
+      applyMigrations(previous);
+      const plan = cutPlanExportSchema.parse(getCutPlan(db, job.id));
+      expect(plan).toMatchObject({ jobId: job.id, planRevision: 1,
+        sheets: [{ source: { offsetAlongMm: 0 } }, { source: { offsetAlongMm: 2684 } }, { source: { offsetAlongMm: 3004 } }] });
+      expect(db.select().from(jobOrders).all()).toEqual([job]);
+      expect(db.select().from(stockReservations).all()).toEqual([hold]);
+      expect(db.select().from(jobCutPlans).all()).toEqual([]);
+    } finally {
+      previous.sqlite.close();
+    }
+  }, 20000);
 });

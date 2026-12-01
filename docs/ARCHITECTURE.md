@@ -10,4 +10,6 @@ Business mutations append audit history in the same SQLite transaction. Audit re
 
 Backups use the SQLite Online Backup API. Recovery checks the application marker, migration history, database integrity and foreign keys before publishing to a new path. [SQLite backup documentation](https://www.sqlite.org/backup.html)
 
+The owner workspace generates the same per-service rectangular film layout for stock reservations and CNC export. Versioned JSON and dimensioned SVG files provide the offline handoff. A standalone CLI validates the JSON. [AutoTint handoff contract](AUTOTINT_HANDOFF.md)
+
 Builds compile the workspaces before bundling the web app. Larger financial, document and cutting features belong in their respective phases. Service calculations will remain framework-independent for unit testing and reuse, with server-side calculations authoritative when records are saved.
