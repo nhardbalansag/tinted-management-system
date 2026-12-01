@@ -77,6 +77,6 @@ export function useQuotationAction(id: number, onSuccess?: () => void) {
   });
 }
 
-export function quotationPdfHref(id: number, version: number, audience: 'owner' | 'customer') {
-  return '/api' + base + '/' + id + '/versions/' + version + '/pdf/' + audience;
+export function quotationPdfPath(id: number, version: number, audience: 'owner' | 'customer') {
+  return base + '/' + id + '/versions/' + version + '/pdf/' + audience;
 }

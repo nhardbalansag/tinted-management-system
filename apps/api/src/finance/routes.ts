@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import {
   accountQuerySchema, cashQuerySchema, catalogIdSchema, catalogQuerySchema, expenseCategoryInputSchema,
@@ -26,8 +25,7 @@ function recordId(raw: string) {
   return parse(catalogIdSchema, /^\d+$/.test(raw) ? Number(raw) : undefined);
 }
 
-export function createFinanceRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createFinanceRouter(db: DatabaseConnection['db'], router: Router) {
 
   router.get('/accounts', (req, res) => { res.json(listJobAccounts(db, parse(accountQuerySchema, req.query))); });
   router.get('/jobs/:jobId', (req, res) => { res.json(getJobAccount(db, recordId(req.params.jobId))); });

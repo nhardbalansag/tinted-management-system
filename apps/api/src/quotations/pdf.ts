@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import PDFDocument from 'pdfkit';
+import type PDFDocument from 'pdfkit';
 import { pricingWarnings } from '@tint/shared-types';
 import type { QuotationLineEstimate, QuotationVersion } from '@tint/shared-types';
 
 export type QuotationAudience = 'customer' | 'owner';
+export type PdfRenderer = (version: QuotationVersion, audience: QuotationAudience) => Promise<Uint8Array>;
 
-const regularFont = readFileSync(fileURLToPath(import.meta.resolve('@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf')));
-const boldFont = readFileSync(fileURLToPath(import.meta.resolve('@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf')));
 const ink = '#152b25';
 const muted = '#526761';
 const accent = '#126650';
@@ -123,25 +120,26 @@ function ownerDetails(out: ReturnType<typeof layout>, item: QuotationLineEstimat
   }
 }
 
-async function collect(doc: Document) {
-  const chunks: Buffer[] = [];
-  for await (const chunk of doc) chunks.push(Buffer.from(chunk as Uint8Array));
-  return Buffer.concat(chunks);
-}
+type Font = Parameters<Document['registerFont']>[1];
 
-export async function renderQuotationPdf(version: QuotationVersion, audience: QuotationAudience): Promise<Buffer> {
+export function makeQuotationDocument(
+  version: QuotationVersion,
+  audience: QuotationAudience,
+  Pdf: typeof PDFDocument,
+  fonts: { regular: Font; bold: Font },
+) {
   const { number, snapshot } = version;
   const owner = audience === 'owner';
   const heading = owner ? 'Owner quotation' : 'Customer quotation';
   const identifier = number + ' | Version ' + version.version;
   const creation = new Date(version.issuedAt);
-  const doc = new PDFDocument({
-    autoFirstPage: false, bufferPages: true, size: 'A4',
+  const doc = new Pdf({
+    autoFirstPage: false, bufferPages: true, size: 'A4', font: '',
     margins: { top: 57, bottom: foot, left: edge, right: edge },
     info: { Title: heading + ' ' + number, Author: snapshot.offer.shopName, CreationDate: creation, ModDate: creation },
   });
-  doc.registerFont('Regular', regularFont);
-  doc.registerFont('Bold', boldFont);
+  doc.registerFont('Regular', fonts.regular);
+  doc.registerFont('Bold', fonts.bold);
   doc.addPage();
   const out = layout(doc, owner);
 
@@ -200,7 +198,5 @@ export async function renderQuotationPdf(version: QuotationVersion, audience: Qu
       edge, y, { width, align: 'right' },
     );
   }
-  const result = collect(doc);
-  doc.end();
-  return await result;
+  return doc;
 }

@@ -1,6 +1,5 @@
 import { and, asc, count, eq, sql } from 'drizzle-orm';
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import { calculateMaterialCosting } from '@tint/calculation-engine';
 import type { Material, MaterialInput } from '@tint/shared-types';
@@ -79,8 +78,7 @@ function addWriteRoutes<T>(router: Router, path: string, schema: ZodType<T>, wri
   });
 }
 
-export function createMaterialsRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createMaterialsRouter(db: DatabaseConnection['db'], router: Router) {
 
   router.get('/options', (_req, res) => {
     res.json({

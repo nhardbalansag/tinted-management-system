@@ -11,7 +11,8 @@ import {
   CatalogDialog, CatalogLoadError, CatalogPager, CatalogRows, CatalogSearch, catalogError, useCatalogPage,
 } from '../materials/catalog-controls.js';
 import { formatPesos } from '../materials/format.js';
-import { quotationPdfHref, quotationResource, useQuotation, useQuotationAction, useQuotationVersion } from './quotation-api.js';
+import { WorkspaceDownload } from '../../components/workspace-download.js';
+import { quotationPdfPath, quotationResource, useQuotation, useQuotationAction, useQuotationVersion } from './quotation-api.js';
 import { QuotationEditor } from './quotation-editor.js';
 import { QuotationAmounts } from './quotation-summary.js';
 
@@ -67,8 +68,8 @@ export function QuotationsPage() {
 function PdfLinks({ id, version }: { id: number; version: number }) {
   return (
     <div className="quote-actions">
-      <a className="button-primary" href={quotationPdfHref(id, version, 'customer')} download>Download customer PDF</a>
-      <a className="button-secondary" href={quotationPdfHref(id, version, 'owner')} download>Download owner PDF</a>
+      <WorkspaceDownload className="button-primary" path={quotationPdfPath(id, version, 'customer')}>Download customer PDF</WorkspaceDownload>
+      <WorkspaceDownload className="button-secondary" path={quotationPdfPath(id, version, 'owner')}>Download owner PDF</WorkspaceDownload>
     </div>
   );
 }

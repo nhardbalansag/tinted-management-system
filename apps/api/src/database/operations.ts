@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { eq } from 'drizzle-orm';
 import type { DatabaseConnection } from './connection.js';
 import { inventoryOperations } from './inventory-schema.js';
@@ -15,7 +16,7 @@ export class OperationConflict extends Error {
 export function recordOperation<T extends { requestId: string }>(
   db: Db, name: string, input: T, write: (tx: DatabaseTransaction) => number,
 ) {
-  const digest = createHash('sha256').update(JSON.stringify([name, input])).digest('hex');
+  const digest = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([name, input]))));
   return db.transaction((tx) => {
     const existing = tx.select().from(inventoryOperations).where(eq(inventoryOperations.id, input.requestId)).get();
     if (existing) {

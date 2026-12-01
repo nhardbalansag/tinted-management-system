@@ -1,6 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import {
   catalogIdSchema, catalogQuerySchema, customerHistoryQuerySchema, customerInputSchema, customerServiceInputSchema,
@@ -22,8 +21,7 @@ function readId(value: unknown) {
   return parse(catalogIdSchema, Number(value));
 }
 
-export function createCustomersRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createCustomersRouter(db: DatabaseConnection['db'], router: Router) {
 
   router.get('/', (req, res) => { res.json(listCustomers(db, parse(catalogQuerySchema, req.query))); });
   router.post('/', (req, res) => {

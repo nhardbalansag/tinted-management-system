@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import { calculateActualUsage, calculateFilmPlan, CalculationError } from '@tint/calculation-engine';
 import type { EstimateWindow, TemplateEstimateInput } from '@tint/shared-types';
 import { calculatorInputSchema } from '@tint/validation';
@@ -17,8 +16,7 @@ function resolveWindowMeasurements(db: DatabaseConnection['db'], input: Template
   });
 }
 
-export function createCalculatorRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createCalculatorRouter(db: DatabaseConnection['db'], router: Router) {
   router.get('/options', (_req, res) => {
     const { films, supplies, rolls, remnants } = getCalculatorStock(db);
     res.json({ films, supplies, rolls, remnants });

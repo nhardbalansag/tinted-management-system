@@ -1,6 +1,5 @@
 import { asc, count, eq, sql } from 'drizzle-orm';
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import type { VehicleOptions } from '@tint/shared-types';
 import {
@@ -69,8 +68,7 @@ function addDirectoryWrites<T>(router: Router, path: string, label: string, sche
   });
 }
 
-export function createVehiclesRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createVehiclesRouter(db: DatabaseConnection['db'], router: Router) {
   const modelSelection = { id: vehicleModels.id, name: vehicleModels.name, makeId: vehicleModels.makeId, makeName: vehicleMakes.name };
   const byMake = sql`lower(${vehicleMakes.name})`;
   const byModel = sql`lower(${vehicleModels.name})`;

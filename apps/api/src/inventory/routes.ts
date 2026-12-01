@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import {
   catalogIdSchema, inventoryQuerySchema, inventoryReverseSchema, receiptInputSchema, stockMovementSchema,
@@ -18,8 +17,7 @@ function parse<T>(schema: ZodType<T>, raw: unknown) {
   throw new InventoryError(400, parsed.error.issues[0]?.message ?? 'Check the stock details.');
 }
 
-export function createInventoryRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createInventoryRouter(db: DatabaseConnection['db'], router: Router) {
   router.get('/reservations', (req, res) => { res.json(listStockReservations(db, parse(inventoryQuerySchema, req.query))); });
   router.get('/summary', (_req, res) => { res.json(inventorySummary(db)); });
   router.get('/options', (_req, res) => { res.json(inventoryOptions(db)); });

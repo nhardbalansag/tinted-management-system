@@ -1,9 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { SignIn } from './features/sign-in.js';
 import { WorkspaceLayout } from './layouts/workspace-layout.js';
-import { getOwnerSession, sessionExpiredEvent, sessionKey } from './lib/api.js';
 
 const InventoryLayout = lazy(() => import('./features/inventory/inventory-layout.js').then((module) => ({ default: module.InventoryLayout })));
 const LotsView = lazy(() => import('./features/inventory/inventory-views.js').then((module) => ({ default: module.LotsView })));
@@ -46,51 +44,36 @@ const LaborRatesPage = lazy(() => import('./features/services/service-settings.j
 const PricingDefaultsPage = lazy(() => import('./features/services/service-settings.js').then((module) => ({ default: module.PricingDefaultsPage })));
 
 export function App() {
-  const queryClient = useQueryClient();
-  const session = useQuery({
-    queryKey: sessionKey,
-    queryFn: ({ signal }) => getOwnerSession(signal),
+  const workspace = useQuery({
+    queryKey: ['local-workspace'],
+    queryFn: async () => {
+      const { initializeWorkspace } = await import('./workspace/database.js');
+      await initializeWorkspace();
+      return true;
+    },
     retry: false,
-    refetchInterval: (query) => query.state.data ? 60_000 : false,
+    staleTime: Infinity,
   });
 
-  useEffect(() => {
-    const expire = () => {
-      void queryClient.cancelQueries({ queryKey: sessionKey });
-      queryClient.setQueryData(sessionKey, null);
-    };
-    window.addEventListener(sessionExpiredEvent, expire);
-    return () => window.removeEventListener(sessionExpiredEvent, expire);
-  }, [queryClient]);
-
-  useEffect(() => {
-    if (session.data !== null) return;
-    const privateQueries = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== sessionKey[0] };
-    void queryClient.cancelQueries(privateQueries);
-    queryClient.removeQueries(privateQueries);
-  }, [queryClient, session.data]);
-
-  if (session.isPending) {
+  if (workspace.isPending) {
     return <main className="screen-state" role="status">Opening your workspace…</main>;
   }
 
-  if (session.isError) {
+  if (workspace.isError) {
     return (
       <main className="screen-state">
-        <h1>Couldn’t connect to the workspace</h1>
-        <p>Check that the Tint Shop server is running, then try again.</p>
-        <button className="button-primary" onClick={() => void session.refetch()} disabled={session.isFetching}>
-          {session.isFetching ? 'Connecting…' : 'Try again'}
+        <h1>Couldn’t open the workspace</h1>
+        <p>Check that this browser allows site storage, then try again.</p>
+        <button className="button-primary" onClick={() => void workspace.refetch()} disabled={workspace.isFetching}>
+          {workspace.isFetching ? 'Opening…' : 'Try again'}
         </button>
       </main>
     );
   }
 
-  if (!session.data) return <SignIn />;
-
   return (
     <Routes>
-      <Route element={<WorkspaceLayout owner={session.data} />}>
+      <Route element={<WorkspaceLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="materials" element={<CatalogLayout />}>
           <Route index element={<MaterialList />} />

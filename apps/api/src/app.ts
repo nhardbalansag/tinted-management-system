@@ -14,6 +14,7 @@ import { createFinanceRouter } from './finance/routes.js';
 import { createInventoryRouter } from './inventory/routes.js';
 import { createJobsRouter } from './jobs/routes.js';
 import { createMaterialsRouter } from './materials/routes.js';
+import { renderQuotationPdf } from './quotations/pdf-node.js';
 import { createQuotationsRouter } from './quotations/routes.js';
 import { createServicesRouter } from './services/routes.js';
 import { createVehiclesRouter } from './vehicles/routes.js';
@@ -65,16 +66,16 @@ export function createApp({ connection, origin, webDirectory }: AppOptions) {
     }
     next();
   });
-  api.use('/calculator', requireOwner, express.json({ limit: '32kb' }), createCalculatorRouter(db));
-  api.use('/services', requireOwner, express.json({ limit: '32kb' }), createServicesRouter(db));
-  api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db));
-  api.use('/customers', requireOwner, express.json({ limit: '16kb' }), createCustomersRouter(db));
-  api.use('/quotations', requireOwner, express.json({ limit: '48kb' }), createQuotationsRouter(db));
-  api.use('/job-orders', requireOwner, express.json({ limit: '96kb' }), createJobsRouter(db));
-  api.use('/finances', requireOwner, express.json({ limit: '16kb' }), createFinanceRouter(db));
+  api.use('/calculator', requireOwner, express.json({ limit: '32kb' }), createCalculatorRouter(db, express.Router()));
+  api.use('/services', requireOwner, express.json({ limit: '32kb' }), createServicesRouter(db, express.Router()));
+  api.use('/vehicles', requireOwner, express.json({ limit: '40kb' }), createVehiclesRouter(db, express.Router()));
+  api.use('/customers', requireOwner, express.json({ limit: '16kb' }), createCustomersRouter(db, express.Router()));
+  api.use('/quotations', requireOwner, express.json({ limit: '48kb' }), createQuotationsRouter(db, express.Router(), renderQuotationPdf));
+  api.use('/job-orders', requireOwner, express.json({ limit: '96kb' }), createJobsRouter(db, express.Router()));
+  api.use('/finances', requireOwner, express.json({ limit: '16kb' }), createFinanceRouter(db, express.Router()));
   api.use('/workspace', requireOwner, express.json({ limit: '16kb' }), createWorkspaceRouter(connection, ownerFor));
-  api.use('/materials', requireOwner, express.json({ limit: '16kb' }), createMaterialsRouter(db));
-  api.use('/inventory', requireOwner, express.json({ limit: '16kb' }), createInventoryRouter(db));
+  api.use('/materials', requireOwner, express.json({ limit: '16kb' }), createMaterialsRouter(db, express.Router()));
+  api.use('/inventory', requireOwner, express.json({ limit: '16kb' }), createInventoryRouter(db, express.Router()));
   api.use(express.json({ limit: '16kb' }));
 
   api.get('/health', (_req, res) => {

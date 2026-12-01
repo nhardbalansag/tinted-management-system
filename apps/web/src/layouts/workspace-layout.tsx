@@ -1,13 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes, Calculator, Car, ChartColumnIncreasing, ChartNoAxesCombined, ClipboardList, FileText, Layers3,
-  LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, TrendingUp, Users, Wrench, X,
+  LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Settings, TrendingUp, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import type { OwnerIdentity } from '@tint/shared-types';
 import { Brand } from '../components/brand.js';
-import { logout, sessionKey } from '../lib/api.js';
 import { RouteContent } from './route-content.js';
 
 function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu?: () => void }) {
@@ -79,21 +76,12 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
   );
 }
 
-export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
+export function WorkspaceLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
   const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', reports: 'Reports', forecast: 'Forecast', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
-  const queryClient = useQueryClient();
-  const signOut = useMutation({
-    mutationFn: logout,
-    onSuccess: async () => {
-      await queryClient.cancelQueries();
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
-      queryClient.setQueryData(sessionKey, null);
-    },
-  });
 
   function closeMenu() {
     mobileNavigation.current?.close();
@@ -126,18 +114,9 @@ export function WorkspaceLayout({ owner }: { owner: OwnerIdentity }) {
             <span className="topbar-divider" aria-hidden="true" />
             <span className="topbar-page">{title}</span>
           </div>
-          <div className="owner-controls">
-            <span className="owner-email" title={owner.email}>{owner.email}</span>
-            <button
-              className="icon-button" aria-label="Sign out" title="Sign out"
-              disabled={signOut.isPending} onClick={() => signOut.mutate()}
-            >
-              <LogOut size={18} aria-hidden="true" />
-            </button>
-          </div>
+          <span className="owner-controls">Local workspace</span>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
-          {signOut.isError && <p className="form-error" role="alert">Couldn’t sign out. Try again.</p>}
           <RouteContent path={pathname} title={title} />
         </main>
       </div>

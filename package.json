@@ -11,9 +11,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n API,WEB -c cyan,green \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "node --env-file-if-exists=.env --conditions=development --watch --import=tsx apps/api/src/server.ts --dev",
-    "dev:web": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config apps/web/vite.config.ts",
+    "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config apps/web/vite.config.ts",
     "predb:generate": "tsc -b packages/shared-types",
     "db:generate": "drizzle-kit generate --config apps/api/drizzle.config.ts",
     "db:migrate": "node --env-file-if-exists=.env --import=tsx apps/api/src/database/migrate.ts",
@@ -29,7 +27,7 @@
     "build": "tsc -b && vite build --config apps/web/vite.config.ts",
     "release:stage": "node scripts/stage-release.mjs",
     "release:verify": "node scripts/verify-release.mjs",
-    "start": "node --env-file-if-exists=.env apps/api/dist/server.js"
+    "start": "vite preview --config apps/web/vite.config.ts"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {

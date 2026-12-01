@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterEstimatedDraw, roundCentavos } from '@tint/calculation-engine';
 import { serviceCoverage, windowPositions } from '@tint/shared-types';
@@ -111,7 +112,7 @@ export function estimateQuotation(db: Db, input: QuotationInput): QuotationEstim
       schemaVersion: 1, customer: subject.customer, customerVehicleId: registeredVehicle?.id ?? null, vehicle, templateId: subject.templateId,
       offer: { shopName, shopContact, validUntil, terms, warranty }, pricingDefaults, lines, totals: totalsFor(lines),
     };
-    const token = createHash('sha256').update(JSON.stringify({ input, snapshot })).digest('hex');
+    const token = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify({ input, snapshot }))));
     return { snapshot, token };
   });
 }

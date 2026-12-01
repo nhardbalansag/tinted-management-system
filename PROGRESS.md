@@ -192,3 +192,11 @@ TM0 through TM14 are complete. Deployment was verified with synthetic data on an
 ### Vercel frontend output
 
 Fixed `STATIC_BUILD_NO_OUT_DIR` by setting the Vercel output to `apps/web/dist`. Lint, type checks, all 53 tests and the production build passed. Confirmed the configured directory contains the generated `index.html` and JavaScript assets. Authenticated shop workflows require the Express API and its persistent SQLite database.
+
+## Browser workspace conversion
+
+The Vercel build now serves the React app as static files. The browser runs the existing workspace commands and SQLite queries, then saves committed changes in IndexedDB. Settings provides SQLite backup and restore. The browser opens directly into the workspace. [Craft Business Manager reference](https://github.com/nhardbalansag/craft-business-manager)
+
+- Lint, type checks, all 55 tests and the production build passed. Automated checks rejected conflicting browser saves, preserved records after an invalid import and verified that a legacy import keeps shop records while clearing credentials.
+- Built-app browser checks covered supplier creation, persistence across reload, backup download and restore, and report navigation at 390 px. A synthetic legacy backup restored ₱1,800 sales and ₱1,230 operating profit. Customer and owner PDF downloads both produced valid PDF files.
+- The original server remains available for legacy recovery and regression checks. The production build retains two upstream Zod annotations and reports the on-demand PDF chunk above 500 kB.

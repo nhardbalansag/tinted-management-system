@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { downloadBackup } from '../lib/api.js';
-import { Field } from './calculator/calculator-inputs.js';
+import { saveDownload } from '../lib/download.js';
 import { InventoryFormActions } from './inventory/inventory-controls.js';
 import { CatalogDialog, catalogError } from './materials/catalog-controls.js';
 
-export function BackupDialog({ close, downloaded }: { close: () => void; downloaded: () => void }) {
+export function BackupDialog({ mode, close, completed }: {
+  mode: 'backup' | 'restore'; close: () => void; completed: () => void;
+}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -13,21 +14,18 @@ export function BackupDialog({ close, downloaded }: { close: () => void; downloa
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
-    const password = String(new FormData(form).get('password') ?? '');
-    form.reset();
     setPending(true);
     setError('');
     try {
-      const { filename, file } = await downloadBackup(password);
-      const url = URL.createObjectURL(file);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      downloaded();
+      const { exportWorkspace, importWorkspace } = await import('../workspace/database.js');
+      if (mode === 'restore') {
+        const file = new FormData(form).get('file');
+        if (!(file instanceof File) || !file.size) throw new Error('Choose a Tint Shop backup file.');
+        await importWorkspace(file);
+      } else {
+        saveDownload(await exportWorkspace());
+      }
+      completed();
     } catch (cause) {
       setError(catalogError(cause));
     } finally {
@@ -35,17 +33,21 @@ export function BackupDialog({ close, downloaded }: { close: () => void; downloa
     }
   }
 
-  return <CatalogDialog title="Download database backup" close={close} busy={pending}>
+  const restoring = mode === 'restore';
+  return <CatalogDialog title={restoring ? 'Restore workspace backup' : 'Download database backup'} close={close} busy={pending}>
     <form onSubmit={(event) => void submit(event)}>
       <div className="catalog-fields">
-        <p className="catalog-field-wide finance-form-hint">Confirm your owner password to export the workspace database.</p>
-        <Field label="Owner password" wide>
-          <input name="password" type="password" autoComplete="current-password" maxLength={128} required />
-        </Field>
+        {restoring ? <>
+          <p className="catalog-field-wide finance-form-hint">The backup will replace the records in this browser. Download a backup of your current records first if you need to keep them.</p>
+          <label className="catalog-field-wide">
+            Backup file
+            <input name="file" type="file" accept=".sqlite,.sqlite3,.db" required />
+          </label>
+        </> : <p className="catalog-field-wide finance-form-hint">The backup contains your shop records. Keep it somewhere private.</p>}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {pending && <p className="finance-form-hint" role="status">Preparing the database snapshot…</p>}
-      <InventoryFormActions pending={pending} cancel={close} action="Download backup" />
+      {pending && <p className="finance-form-hint" role="status">{restoring ? 'Validating and saving records…' : 'Preparing the database snapshot…'}</p>}
+      <InventoryFormActions pending={pending} cancel={close} action={restoring ? 'Replace workspace' : 'Download backup'} />
     </form>
   </CatalogDialog>;
 }

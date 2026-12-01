@@ -1,15 +1,13 @@
 # Architecture
 
-The repository uses npm workspaces. apps/web contains the React workspace for shop operations, using Vite, Tailwind, React Router, TanStack Query and Lucide. apps/api contains the Express REST API, auth service, SQLite connection and migrations. packages/shared-types defines API contracts, packages/validation defines boundary schemas and packages/calculation-engine holds pure, deterministic business primitives.
+The repository uses npm workspaces. The React workspace in `apps/web` uses Vite, Tailwind, React Router, TanStack Query and Lucide. Shared packages define business contracts, Zod validation and deterministic calculations.
 
-The browser calls relative /api URLs. Vite proxies the API in development. The built Express server serves the frontend and API from one origin. Environment records and filesystem paths are server-side. Only the API opens SQLite or writes business data.
+The React app runs workspace commands in the browser. Those commands reuse the existing business services and SQLite migrations. SQLite runs through sql.js and its WebAssembly engine. Vercel hosts the static files. [sql.js documentation](https://sql.js.org/)
 
-Owner setup runs from a local CLI and stores a salted scrypt password hash. Sign-in issues an opaque, expiring cookie backed by a revocable SQLite session. The server checks the browser origin on API mutations and limits sign-in attempts. An HTTPS public origin enables the Secure flag for sessions. TM12 verifies the owner boundary for each private route and bounds concurrent password verification. The local recovery command rotates the owner password and revokes all sessions together.
+The browser saves SQLite snapshots to IndexedDB. Each write compares the version it read with the currently stored version in the same IndexedDB transaction. If another action saved first, the later action reports a conflict and keeps the first snapshot. Records belong to the browser profile and site address.
 
-Business mutations append audit history in the same SQLite transaction. Audit responses use fixed record metadata. The Settings backup endpoint requires an owner session and password confirmation. It holds one export at a time and rechecks the session before sending a private attachment.
-
-Backups use the SQLite Online Backup API. Recovery checks the application marker, migration history, database integrity and foreign keys before publishing to a new path. [SQLite backup documentation](https://www.sqlite.org/backup.html)
+Business mutations append audit history in the same SQLite transaction. Settings exports a portable SQLite file. Restore checks the application marker, migration history, database integrity and foreign keys before replacing the browser copy. Legacy imports preserve business records and clear old account credentials and sessions. The legacy server and command-line tools remain available for exporting older databases and exercising the original business tests.
 
 The owner workspace generates the same per-service rectangular film layout for stock reservations and CNC export. Versioned JSON and dimensioned SVG files provide the offline handoff. A standalone CLI validates the JSON. [AutoTint handoff contract](AUTOTINT_HANDOFF.md)
 
-Builds compile the workspaces before bundling the web app. The release uses compiled operator commands and a lockfile-based runtime install. Fingerprinted web assets are cached for one year, HTML is revalidated and API responses use no-store. Route modules load on demand inside the workspace shell. Business calculations remain framework-independent for unit testing and reuse, with server-side calculations authoritative when records are saved. [Express static middleware](https://expressjs.com/en/resources/middleware/serve-static/)
+Builds compile the workspaces before bundling the web app. Route modules load on demand, and the PDF renderer and fonts load when a quotation is exported. Customer documents and equipment handoff files are generated in the browser.

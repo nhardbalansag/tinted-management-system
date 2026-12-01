@@ -1,6 +1,5 @@
 import { asc, count, eq, sql } from 'drizzle-orm';
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import { CalculationError, PricingError } from '@tint/calculation-engine';
 import {
@@ -51,8 +50,7 @@ function removeRecord(action: () => { changes: number }, label: string) {
   }
 }
 
-export function createServicesRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createServicesRouter(db: DatabaseConnection['db'], router: Router) {
   router.get('/options', (_req, res) => { res.json(getServiceOptions(db)); });
   router.get('/defaults', (_req, res) => { res.json(readPricingDefaults(db)); });
   router.put('/defaults', (req, res) => {

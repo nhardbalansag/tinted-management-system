@@ -1,6 +1,5 @@
 import { asc, sql } from 'drizzle-orm';
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import { CalculationError, PricingError } from '@tint/calculation-engine';
 import {
@@ -12,7 +11,7 @@ import { servicePackages } from '../database/services-schema.js';
 import { getSqliteCode } from '../database/sqlite-error.js';
 import { ServiceError } from '../services/service.js';
 import { VehicleError } from '../vehicles/service.js';
-import { renderQuotationPdf } from './pdf.js';
+import type { PdfRenderer } from './pdf.js';
 import { estimateQuotation, QuotationError } from './pricing.js';
 import { decideQuotation, getQuotation, getQuotationVersion, issueQuotation, listQuotations, reviseQuotation, saveQuotation } from './service.js';
 
@@ -27,8 +26,7 @@ function readId(value: unknown) {
   return parse(catalogIdSchema, Number(value));
 }
 
-export function createQuotationsRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createQuotationsRouter(db: DatabaseConnection['db'], router: Router, renderQuotationPdf: PdfRenderer) {
 
   router.get('/', (req, res) => { res.json(listQuotations(db, parse(quotationQuerySchema, req.query))); });
   router.get('/packages', (_req, res) => {

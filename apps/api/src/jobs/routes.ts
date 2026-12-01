@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Router } from 'express';
 import type { ZodType } from 'zod';
 import { CalculationError } from '@tint/calculation-engine';
 import {
@@ -26,8 +25,7 @@ function readId(value: unknown) {
   return parse(catalogIdSchema, Number(value));
 }
 
-export function createJobsRouter(db: DatabaseConnection['db']) {
-  const router = Router();
+export function createJobsRouter(db: DatabaseConnection['db'], router: Router) {
   router.get('/', (req, res) => { res.json(listJobs(db, parse(jobQuerySchema, req.query))); });
   router.post('/from-quotation', (req, res) => {
     const { quotationId } = parse(jobConvertSchema, req.body);

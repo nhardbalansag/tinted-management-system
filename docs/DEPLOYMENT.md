@@ -1,12 +1,16 @@
 # Deploy and operate Tint Shop Management
 
-The verified deployment is one Node.js process and one local SQLite database on a Windows shop PC. The built server delivers the web app and API at the same address. Install Node.js 24.4 or later in the 24.x series and use the npm version supplied with it.
+## Vercel
 
-## Publish the frontend on Vercel
+Build from the repository root with `npm run build`. The root `vercel.json` publishes `apps/web/dist` and sends browser routes to the React entry point. Vercel serves static assets. Workspace data lives in IndexedDB for the current browser profile and exact origin, including the address used for preview or production.
 
-Keep the Vercel project root at the repository root and use `npm run build`. The root `vercel.json` sets the output directory to `apps/web/dist`, where Vite writes the frontend. This deployment serves static files. Sign-in and shop operations require the Express API and persistent storage. [Vercel output directory configuration](https://vercel.com/docs/project-configuration/vercel-json#outputdirectory)
+Verify the deployed page opens the dashboard directly. Save a test record and reload to confirm persistence. Download a backup from Settings before clearing site storage or changing domains. Use **Restore from backup** to transfer records from another browser or a verified legacy SQLite snapshot. [Vercel Vite deployment](https://vercel.com/docs/frameworks/frontend/vite)
 
-## Stage a release
+## Legacy server and SQLite recovery
+
+The original Node workspace remains available for regression verification and exporting legacy databases. Its operator commands use Node.js 24.4 or later in the 24.x series and the supplied npm version.
+
+### Stage a legacy release
 
 From a clean checkout of the intended commit, build the app and stage it to a new folder. Keep release folders and the live database in separate locations. The parent of the release folder must exist.
 

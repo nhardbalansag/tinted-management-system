@@ -2,7 +2,7 @@
 
 Work within the phase the owner has authorized. Review DEVELOPMENT_PLAN.md, PROGRESS.md and the applicable docs before editing. Update PROGRESS.md with observed verification results and stop at the phase boundary for owner review. Advancing to the next phase requires explicit owner approval.
 
-- Use strict TypeScript and npm workspaces. Keep the React web app, Express API and shared packages modular. Validate external input with Zod. The API is authoritative for records and calculations saved to SQLite.
+- Use strict TypeScript and npm workspaces. Keep the React app, browser workspace services and shared packages modular. Validate external input with Zod. The workspace services are authoritative for records and calculations saved to SQLite. Keep the legacy server compatible with recoverable backups and regression checks.
 - Use integer centavos, normalized measurement units, explicit rounding, PHP and Asia/Manila as described in docs/BUSINESS_RULES.md.
 - Generate and commit Drizzle migrations for schema changes. Enable foreign keys, use transactions for related writes and cover persistence and upgrade behavior when relevant.
 - Preserve issued quotations and finalized job costs. Use reversals for finalized financial and stock records. Enforce stock safety in the transaction that writes the movement.

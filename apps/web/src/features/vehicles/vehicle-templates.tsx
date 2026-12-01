@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { decimalUnitInput } from '@tint/calculation-engine';
 import { vehicleBodies, vehicleLimits, windowPositions } from '@tint/shared-types';
 import type { VehicleBody, VehicleVariantSummary } from '@tint/shared-types';
+import { WorkspaceDownload } from '../../components/workspace-download.js';
 import {
   CatalogDeleteDialog, CatalogDialog, CatalogLoadError, CatalogPager, CatalogRows, CatalogSearch, RowActions,
 } from '../materials/catalog-controls.js';
@@ -65,8 +66,8 @@ function TemplateDetails({ vehicle, close }: { vehicle: VehicleVariantSummary; c
         </>
       )}
       <div className="catalog-dialog-actions">
-        {item && item.windows.length > 0 && <a className="button-secondary" download
-          href={'/api/vehicles/templates/' + item.id + '/pattern/' + item.revision}>Download vehicle pattern JSON</a>}
+        {item && item.windows.length > 0 && <WorkspaceDownload className="button-secondary"
+          path={'/vehicles/templates/' + item.id + '/pattern/' + item.revision}>Download vehicle pattern JSON</WorkspaceDownload>}
         <button className="button-secondary" onClick={close}>Close</button>
       </div>
     </CatalogDialog>

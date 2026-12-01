@@ -1,12 +1,13 @@
 import { jobStockName } from '@tint/shared-types';
 import type { CutPlan } from '@tint/shared-types';
+import { WorkspaceDownload } from '../../components/workspace-download.js';
 import { CatalogLoadError, CatalogRows } from '../materials/catalog-controls.js';
 import { useJobCutPlan } from './job-api.js';
 
 function CutPlanDetails({ plan }: { plan: CutPlan }) {
   const patternById = new Map(plan.patterns.map((pattern) => [pattern.id, pattern]));
   const filmById = new Map(plan.films.map((film) => [film.id, film]));
-  const base = '/api/job-orders/' + plan.jobId + '/cut-plan/' + plan.planRevision;
+  const base = '/job-orders/' + plan.jobId + '/cut-plan/' + plan.planRevision;
   const missing = plan.unplaced.reduce((count, item) => count + item.quantity, 0);
   const required = plan.patterns.reduce((count, item) => count + item.quantity, 0);
   return <>
@@ -14,7 +15,7 @@ function CutPlanDetails({ plan }: { plan: CutPlan }) {
       <div><h2 id="job-cut-plan-heading">Film cut plan</h2>
         <p>Plan revision {plan.planRevision} · Quotation version {plan.quotationVersion} · {required - missing} of {required} pieces placed</p>
       </div>
-      {!missing && <a className="button-secondary" href={base + '/download'} download>Download cut plan JSON</a>}
+      {!missing && <WorkspaceDownload className="button-secondary" path={base + '/download'}>Download cut plan JSON</WorkspaceDownload>}
     </div>
     <p className="job-footnote">Layouts show rectangular blanks from approved window measurements. Verify the final window contours before cutting.</p>
     {missing > 0 && <div className="job-shortages">
@@ -37,8 +38,8 @@ function CutPlanDetails({ plan }: { plan: CutPlan }) {
           {sheet.bufferLengthMm > 0 && <span className="catalog-cell-meta">{sheet.bufferLengthMm} mm waste buffer</span>}
         </td>
         <td>{sheet.placements.length}</td>
-        <td>{!missing && <a className="customer-link" href={base + '/sheets/' + sheet.id + '/svg'} download
-          aria-label={'Download SVG for sheet ' + sheet.id}>Download SVG</a>}</td>
+        <td>{!missing && <WorkspaceDownload className="customer-link" path={base + '/sheets/' + sheet.id + '/svg'}
+          label={'Download SVG for sheet ' + sheet.id}>Download SVG</WorkspaceDownload>}</td>
       </tr>)}</tbody>
     </CatalogRows>}
   </>;

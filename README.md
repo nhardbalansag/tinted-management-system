@@ -1,23 +1,21 @@
 # Tint Shop Management System
 
-Tint Shop Management is a local, single-shop owner workspace. Use **Materials** to manage tint film, consumables, reusable equipment, categories and suppliers. The catalog calculates film area and unit costs from the purchase price and quantity.
+Tint Shop Management is a single-shop React workspace. Use **Materials** to manage tint film, consumables, reusable equipment, categories and suppliers. The catalog calculates film area and unit costs from the purchase price and quantity. Workspace records are kept in this browser.
 
 ## First run
 
-Install Node.js 24.4 or later in the 24.x series and npm. From the checkout root, run the following commands. The owner setup prompts for an email and a password of 12–128 characters and asks for confirmation. Run it in an interactive terminal.
+Install Node.js 24.4 or later in the 24.x series and npm. From the checkout root, install and run the React app.
 
 ```sh
 npm ci
-npm run db:migrate
-npm run owner:create
 npm run dev
 ```
 
-Open [the development workspace](http://127.0.0.1:5173) and sign in with the credentials you created. The Express API listens on port 3001. Its [health endpoint](http://127.0.0.1:3001/api/health) returns HTTP 200 when SQLite and the workspace defaults are available.
+Open the URL Vite prints. The app opens the workspace saved for that browser profile and site address. A fresh browser starts with an empty workspace.
 
 ## Upgrade an existing workspace
 
-Run `npm run db:migrate` from the checkout root after pulling an update. Existing owner accounts and business settings carry over. Restart the development servers after the migration, or run `npm run build` and `npm start` for the built app.
+The app applies pending SQLite migrations when it opens saved browser data. To bring over an original server workspace, download or create a verified SQLite backup and open **Settings → Restore from backup** in the React app. Business records carry over. Browser access follows the current browser profile.
 
 ## Track inventory
 
@@ -85,18 +83,9 @@ The simulator updates the first-month and annual totals, minimum vehicle counts,
 
 ## Review audit history and recover the workspace
 
-Open **Settings → Audit history** to review account and shop activity by record type. History begins when the audit migration is applied. Log entries contain the actor, action, time and record identifiers.
+Open **Settings → Audit history** to review changes by record type. Log entries contain the actor, action, time and record identifiers.
 
-Use **Settings → Download database backup** and confirm the current owner password. Run `npm run db:backup` to write a timestamped file under `backups/`. The command also accepts a destination path.
-
-```sh
-npm run db:backup -- "backups/shop.sqlite"
-npm run db:restore -- "backups/shop.sqlite" "path/to/recovered.sqlite"
-```
-
-These snapshots contain customer records, financial records and the owner password hash. Keep them in private, encrypted storage. Use a local filesystem with hard-link support for command-line destinations. Restore requires a new destination filename and a Tint Shop snapshot from TM12 or later. The command validates and publishes the recovered file before reporting success.
-
-Set `DATABASE_PATH` to the recovered file. Use a separate `PORT` and matching `PUBLIC_ORIGIN` to verify owner sign-in, inventory, jobs and balances in an isolated instance. Then stop the regular instance and configure it to use the recovered path. Restore requires a fresh sign-in with the password from the backup. To reset that password, point `DATABASE_PATH` at the intended database and run `npm run owner:reset-password` in an interactive terminal. The reset revokes every existing session.
+Use **Settings → Download database backup** to save a portable copy. The file contains private customer and financial records. **Restore from backup** validates a Tint Shop SQLite file before replacing the records in the current browser. Export a copy of your current records before restoring a different workspace. The same backup can be restored on another browser or device.
 
 ## Export film layouts and vehicle patterns
 
@@ -104,23 +93,9 @@ Open an active job's **Film cut plan** to review the approved patterns against i
 
 In **Vehicles**, open a measurement template and choose **Download vehicle pattern JSON** to export its revision and window metadata. Run `npm run cnc:validate -- "path/to/export.json"` to check either JSON file offline. [AutoTint handoff contract](docs/AUTOTINT_HANDOFF.md)
 
-## Local configuration
+## Deploy the React app
 
-Default configuration requires no environment file. For overrides, copy `.env.example` to `.env` at the root before starting the commands.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| HOST | 127.0.0.1 | Express listen address |
-| PORT | 3001 | Express listen port and Vite proxy target |
-| DEV_WEB_ORIGIN | http://127.0.0.1:5173 | Canonical browser origin and listen address in Vite development |
-| PUBLIC_ORIGIN | http://127.0.0.1:3001 | Canonical browser origin for the built app. An HTTPS origin enables Secure cookies. Update it if you copy the example and change PORT. |
-| DATABASE_PATH | OS local data directory, under Tint Shop/tint.sqlite | Absolute path or path relative to the checkout root. The default uses LOCALAPPDATA on Windows and XDG_DATA_HOME or ~/.local/share on other platforms. |
-
-Use the configured browser origin exactly, since the API checks it for sign-in and sign-out. Keep the database in a local directory outside cloud synchronization. Migration files are committed and safe to reapply in sequence. When you change the schema, run `npm run db:generate`, review the generated migration and run `npm run db:migrate`.
-
-## Stage a production release
-
-Build from a clean checkout, then use `npm run release:stage -- "path/to/new-release-folder"`. The staged workspace supports the compiled server, database migration, owner setup, backup, restore and cut-plan validation. Follow the setup and upgrade sequence in the operations guide. [Deployment and recovery guide](docs/DEPLOYMENT.md)
+Vercel builds from the repository root with `npm run build` and serves `apps/web/dist`. Workspace operations and SQLite run in the browser. Vercel serves static assets. The legacy server commands remain available for exporting original databases and running regression checks. [Deployment and recovery guide](docs/DEPLOYMENT.md)
 
 ## Verify and run the built app
 
@@ -132,6 +107,6 @@ npm run build
 npm start
 ```
 
-Stop the development servers before running `npm start` on the same port. The [built workspace](http://127.0.0.1:3001) uses the same SQLite configuration and serves the browser app and API from Express.
+Open the URL printed by `npm start` to verify the static production build. The preview origin has its own browser workspace.
 
 See [the development plan](DEVELOPMENT_PLAN.md), [verification results](PROGRESS.md) and the [architecture](docs/ARCHITECTURE.md).
