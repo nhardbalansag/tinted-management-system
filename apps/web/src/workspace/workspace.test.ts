@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { createOwner } from '../../../api/src/auth.js';
 import { openDatabase } from '../../../api/src/database/connection.js';
 import { applyMigrations } from '../../../api/src/database/migrations.js';
+import { publishedGlassByVehicle } from '../features/vehicles/published-glass.js';
 import { referenceBodies, vehicleReferences } from '../features/vehicles/vehicle-reference-data.js';
 import { runWorkspaceCommand } from './commands.js';
 import { exportWorkspace, importWorkspace, initializeWorkspace, withWorkspace } from './database.js';
@@ -13,6 +14,8 @@ vi.mock('sql.js/dist/sql-wasm-browser.wasm?url', () => ({
 }));
 
 const suppliers = '/materials/suppliers';
+const command = (path: string, method: string, body: object) =>
+  runWorkspaceCommand(path, { method, body: JSON.stringify(body) });
 
 function addSupplier(name: string) {
   return runWorkspaceCommand(suppliers, {
@@ -62,8 +65,6 @@ test('a legacy SQLite workspace imports its business records and discards owner 
 test('a reference model reuses catalog records and preserves saved measurements across repeated selection', async () => {
   await initializeWorkspace();
   const entry = vehicleReferences.find(({ make, model }) => make === 'Honda' && model === 'Prelude')!;
-  const command = (path: string, method: string, body: object) =>
-    runWorkspaceCommand(path, { method, body: JSON.stringify(body) });
   const useModel = (year: number) => command('/vehicle-reference/templates', 'POST', { referenceId: entry.id, year });
   const listMakes = async () => (await (await runWorkspaceCommand('/vehicles/makes')).json()).items;
 
@@ -90,8 +91,70 @@ test('a reference model reuses catalog records and preserves saved measurements 
   })).status).toBe(200);
   const repeated = await useModel(entry.from);
   expect(repeated.status).toBe(200);
-  expect(await repeated.json()).toEqual({ id, created: false });
+  expect(await repeated.json()).toEqual({ id, created: false, addedPublished: false });
   expect(await (await runWorkspaceCommand(templatePath)).json()).toMatchObject({
     revision: 2, windows: [{ name: window.name, widthMm: window.widthMm }],
   });
+});
+
+test('published fitments map to catalog models and use distinct model year ranges', () => {
+  for (const [vehicleId, fitments] of Object.entries(publishedGlassByVehicle)) {
+    const vehicle = vehicleReferences.find(({ id }) => id === vehicleId);
+    expect(vehicle, vehicleId).toBeDefined();
+    const years = new Set<number>();
+    for (const { from, through, panes } of fitments) {
+      expect(from, vehicleId).toBeGreaterThanOrEqual(vehicle!.from);
+      expect(through, vehicleId).toBeLessThanOrEqual(vehicle!.through);
+      expect(through, vehicleId).toBeGreaterThanOrEqual(from);
+      for (let year = from; year <= through; year++) {
+        expect(years.has(year), vehicleId + ' ' + year).toBe(false);
+        years.add(year);
+      }
+      expect(panes.length, vehicleId).toBeGreaterThan(0);
+      for (const pane of panes) {
+        expect(new URL(pane.source.url).protocol).toBe('https:');
+        expect(pane.widthMm, pane.part).toBeGreaterThan(0);
+        expect(pane.heightMm, pane.part).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
+test('published glass fills an opted-in empty template and preserves subsequent shop measurements', async () => {
+  await initializeWorkspace();
+  const referenceId = 'Toyota/Innova/mpv/2014';
+  const useModel = (year: number, includePublished: boolean) =>
+    command('/vehicle-reference/templates', 'POST', { referenceId, year, includePublished });
+
+  const unlistedYear = await (await useModel(2014, true)).json();
+  expect(unlistedYear).toMatchObject({ created: true, addedPublished: false });
+  const opening = await useModel(2018, false);
+  expect(opening.status).toBe(201);
+  const { id } = await opening.json() as { id: number };
+  const path = '/vehicles/templates/' + id;
+  const { modelId, name, generation, yearFrom, yearTo, body, revision } = await (await runWorkspaceCommand(path)).json();
+  const metadata = { modelId, name, generation, yearFrom, yearTo, body, imageUrl: 'https://example.test/reference.png' };
+  expect((await command(path, 'PUT', { ...metadata, notes: 'Shop notes', revision, windows: [] })).status).toBe(200);
+
+  const imported = await useModel(2018, true);
+  expect(imported.status).toBe(200);
+  expect(await imported.json()).toEqual({ id, created: false, addedPublished: true });
+  const template = await (await runWorkspaceCommand(path)).json();
+  expect(template).toMatchObject({
+    ...metadata, revision: 3,
+    windows: [
+      { position: 'windshield', widthMm: 1450, heightMm: 1057, quantity: 1, optional: true, filmId: null },
+      { position: 'rearWindshield', widthMm: 1465, heightMm: 487, quantity: 1, optional: true, filmId: null },
+    ],
+  });
+  expect(template.notes).toContain('Shop notes');
+  expect(template.notes).toContain('AN140-L-VP LFW-X');
+
+  const window = { id: template.windows[0].id, name: 'Shop-measured windshield', position: 'windshield',
+    widthMm: 1440, heightMm: 1030, quantity: 1, allowanceMm: 5, optional: false, filmId: null, vltBasisPoints: null };
+  expect((await command(path, 'PUT', {
+    ...metadata, notes: template.notes, revision: template.revision, windows: [window],
+  })).status).toBe(200);
+  expect(await (await useModel(2018, true)).json()).toEqual({ id, created: false, addedPublished: false });
+  expect(await (await runWorkspaceCommand(path)).json()).toMatchObject({ revision: 4, windows: [window] });
 });

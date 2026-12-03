@@ -207,3 +207,9 @@ The Vercel build now serves the React app as static files. The browser runs the 
 - Added 33 generic tint presets for vehicle, architectural and marine work. The editor fills the film name, code, type and example VLT. Roll dimensions and costs come from the purchased product.
 - Added named starters for custom panes in Calculator, including house and building glass, doors, yachts and electric carts. The browser check saved a synthetic 35% film and calculated 2.00 m² and ₱394.74 for a 100 × 200 cm glass door at zero waste. It also confirmed the 2026 Honda Prelude filters and template flow and the four marine tint presets.
 - Lint, type checks, all 56 tests and the static production build passed. Vercel serves the catalogs with the React app. The build retains two upstream Zod annotations and the on-demand PDF chunk size warning.
+
+## Published vehicle glass dimensions
+
+- Added 45 published pane sizes across 39 fitments and 33 models. Each entry links to the glass supplier listing or shipment description and gives the part reference, fitment and supported years.
+- The Philippine catalog can filter to models with published sizes. Selecting a year shows the corresponding panes. The optional import fills an empty template with the listed panes and retains existing measurements.
+- Lint, type checks, all 58 tests and the static production build passed. The browser showed the 2018 Innova AN140 windshield at 1450 × 1057 mm and rear windshield at 1465 × 487 mm, hid the sizes for 2014, and saved both 2018 panes as optional. Tests verified that importing preserves shop notes and later measurement edits. The build retains the upstream Zod and PDF chunk size warnings.
