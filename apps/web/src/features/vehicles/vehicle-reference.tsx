@@ -6,6 +6,8 @@ import { catalogIdSchema } from '@tint/validation';
 import { z } from 'zod';
 import { request } from '../../lib/api.js';
 import { CatalogDialog, catalogError, CatalogPager, CatalogRows, CatalogSearch } from '../materials/catalog-controls.js';
+import { formatGlassSize, GlassUnitSelect } from './glass-display.js';
+import type { GlassUnit } from './glass-display.js';
 import { publishedGlassByVehicle, publishedGlassForYear } from './published-glass.js';
 import { TemplateEditor } from './template-editor.js';
 import { vehicleKey } from './vehicle-api.js';
@@ -17,9 +19,11 @@ const modelYears = Array.from({ length: lastReferenceYear - firstReferenceYear +
 const pageSize = 20;
 const savedReference = z.object({ id: catalogIdSchema, created: z.boolean(), addedPublished: z.boolean() });
 
-function ReferenceTemplateDialog({ vehicle, preferredYear, close, saved }: {
+function ReferenceTemplateDialog({ vehicle, preferredYear, unit, changeUnit, close, saved }: {
   vehicle: VehicleReference;
   preferredYear: number;
+  unit: GlassUnit;
+  changeUnit: (unit: GlassUnit) => void;
   close: () => void;
   saved: (result: z.infer<typeof savedReference>) => void;
 }) {
@@ -55,16 +59,19 @@ function ReferenceTemplateDialog({ vehicle, preferredYear, close, saved }: {
         </label>
         {published ? (
           <section className="vehicle-editor-windows" aria-labelledby="published-glass-title">
-            <div className="vehicle-window-heading"><h3 id="published-glass-title">Published replacement glass dimensions</h3></div>
+            <div className="vehicle-window-heading">
+              <h3 id="published-glass-title">Published replacement glass dimensions</h3>
+              <GlassUnitSelect unit={unit} change={changeUnit} />
+            </div>
             <p className="vehicle-detail-caption">{published.fitment}. Measure the actual glass before quoting or cutting.</p>
             <CatalogRows label="Published glass dimensions">
               <thead><tr>
-                <th scope="col">Pane</th><th scope="col">Width × height (mm)</th><th scope="col">Part and source</th>
+                <th scope="col">Pane</th><th scope="col">Width × height ({unit})</th><th scope="col">Part and source</th>
               </tr></thead>
               <tbody>{published.panes.map((pane) => (
                 <tr key={pane.part}>
                   <th scope="row">{pane.name ?? windowPositions[pane.position]}</th>
-                  <td>{pane.widthMm} × {pane.heightMm}</td>
+                  <td>{formatGlassSize(pane, unit)}</td>
                   <td>{pane.part}<span className="catalog-cell-meta">
                     <a className="underline" href={pane.source.url} target="_blank" rel="noopener noreferrer">{pane.source.publisher}</a>
                   </span></td>
@@ -96,6 +103,7 @@ export function VehicleReferencePage() {
   const [make, setMake] = useState('');
   const [body, setBody] = useState('');
   const [year, setYear] = useState(0);
+  const [unit, setUnit] = useState<GlassUnit>('mm');
   const [publishedOnly, setPublishedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<VehicleReference>();
@@ -166,7 +174,8 @@ export function VehicleReferencePage() {
         </CatalogRows>
       ) : <p className="catalog-empty">No vehicles match these filters.</p>}
       <CatalogPager data={{ items: rows, total: matches.length, page, pageSize }} onChange={setPage} />
-      {selected && <ReferenceTemplateDialog vehicle={selected} preferredYear={year} close={() => setSelected(undefined)}
+      {selected && <ReferenceTemplateDialog vehicle={selected} preferredYear={year} unit={unit} changeUnit={setUnit}
+        close={() => setSelected(undefined)}
         saved={({ id, created, addedPublished }) => {
           setSelected(undefined);
           setEditor(id);

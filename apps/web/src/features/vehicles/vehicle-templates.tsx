@@ -9,6 +9,8 @@ import { WorkspaceDownload } from '../../components/workspace-download.js';
 import {
   CatalogDeleteDialog, CatalogDialog, CatalogLoadError, CatalogPager, CatalogRows, CatalogSearch, RowActions,
 } from '../materials/catalog-controls.js';
+import { formatGlassSize, GlassUnitSelect } from './glass-display.js';
+import type { GlassUnit } from './glass-display.js';
 import { TemplateEditor } from './template-editor.js';
 import { useVehicleOptions, useVehicleTemplate, vehicleKey, vehicleTemplateResource } from './vehicle-api.js';
 
@@ -20,7 +22,9 @@ function modelYears(vehicle: VehicleVariantSummary) {
   return vehicle.yearFrom === vehicle.yearTo ? String(vehicle.yearFrom) : vehicle.yearFrom + '–' + vehicle.yearTo;
 }
 
-function TemplateDetails({ vehicle, close }: { vehicle: VehicleVariantSummary; close: () => void }) {
+function TemplateDetails({ vehicle, unit, changeUnit, close }: {
+  vehicle: VehicleVariantSummary; unit: GlassUnit; changeUnit: (unit: GlassUnit) => void; close: () => void;
+}) {
   const detail = useVehicleTemplate(vehicle.id);
   const item = detail.data;
   const current = item ?? vehicle;
@@ -43,25 +47,31 @@ function TemplateDetails({ vehicle, close }: { vehicle: VehicleVariantSummary; c
             </div>
           )}
           {item.windows.length ? (
-            <CatalogRows label="Window measurements">
-              <thead><tr>
-                <th scope="col">Window</th><th scope="col">Width × height</th><th scope="col">Qty</th>
-                <th scope="col">Allowance / edge</th><th scope="col">Film and VLT</th>
-              </tr></thead>
-              <tbody>{item.windows.map((window) => (
-                <tr key={window.id}>
-                  <th scope="row">{window.name}<span className="catalog-cell-meta">
-                    {windowPositions[window.position]}{window.optional && ' · Optional'}
-                  </span></th>
-                  <td>{decimalUnitInput(window.widthMm, 1)} × {decimalUnitInput(window.heightMm, 1)} cm</td>
-                  <td>{window.quantity}</td>
-                  <td>{window.allowanceMm} mm</td>
-                  <td>{window.filmName ?? '—'}{window.vltBasisPoints !== null && <span className="catalog-cell-meta">
-                    {decimalUnitInput(window.vltBasisPoints, 2)}% VLT
-                  </span>}</td>
-                </tr>
-              ))}</tbody>
-            </CatalogRows>
+            <>
+              <div className="vehicle-window-heading mb-3">
+                <h3>Window measurements</h3>
+                <GlassUnitSelect unit={unit} change={changeUnit} />
+              </div>
+              <CatalogRows label="Window measurements">
+                <thead><tr>
+                  <th scope="col">Window</th><th scope="col">Width × height ({unit})</th><th scope="col">Qty</th>
+                  <th scope="col">Allowance / edge</th><th scope="col">Film and VLT</th>
+                </tr></thead>
+                <tbody>{item.windows.map((window) => (
+                  <tr key={window.id}>
+                    <th scope="row">{window.name}<span className="catalog-cell-meta">
+                      {windowPositions[window.position]}{window.optional && ' · Optional'}
+                    </span></th>
+                    <td>{formatGlassSize(window, unit)}</td>
+                    <td>{window.quantity}</td>
+                    <td>{window.allowanceMm} mm</td>
+                    <td>{window.filmName ?? '—'}{window.vltBasisPoints !== null && <span className="catalog-cell-meta">
+                      {decimalUnitInput(window.vltBasisPoints, 2)}% VLT
+                    </span>}</td>
+                  </tr>
+                ))}</tbody>
+              </CatalogRows>
+            </>
           ) : <p>No window measurements have been added.</p>}
         </>
       )}
@@ -78,6 +88,7 @@ export function VehicleTemplates() {
   const [search, setSearch] = useState('');
   const [body, setBody] = useState<VehicleBody | ''>('');
   const [year, setYear] = useState('');
+  const [unit, setUnit] = useState<GlassUnit>('cm');
   const [page, setPage] = useState(1);
   const [editor, setEditor] = useState<number | null | undefined>();
   const [viewing, setViewing] = useState<VehicleVariantSummary>();
@@ -170,7 +181,7 @@ export function VehicleTemplates() {
         setEditor(undefined);
         setMessage('Vehicle template saved.');
       }} />}
-      {viewing && <TemplateDetails vehicle={viewing} close={() => setViewing(undefined)} />}
+      {viewing && <TemplateDetails vehicle={viewing} unit={unit} changeUnit={setUnit} close={() => setViewing(undefined)} />}
       {deleting && <CatalogDeleteDialog resource={vehicleTemplateResource} entity="Vehicle template"
         record={{ id: deleting.id, name: vehicleTitle(deleting) + ' ' + modelYears(deleting) }} close={() => setDeleting(undefined)}
         removed={() => {

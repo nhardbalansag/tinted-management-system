@@ -213,3 +213,8 @@ The Vercel build now serves the React app as static files. The browser runs the 
 - Added 45 published pane sizes across 39 fitments and 33 models. Each entry links to the glass supplier listing or shipment description and gives the part reference, fitment and supported years.
 - The Philippine catalog can filter to models with published sizes. Selecting a year shows the corresponding panes. The optional import fills an empty template with the listed panes and retains existing measurements.
 - Lint, type checks, all 58 tests and the static production build passed. The browser showed the 2018 Innova AN140 windshield at 1450 × 1057 mm and rear windshield at 1465 × 487 mm, hid the sizes for 2014, and saved both 2018 panes as optional. Tests verified that importing preserves shop notes and later measurement edits. The build retains the upstream Zod and PDF chunk size warnings.
+
+## Vehicle glass display units
+
+- Added **Display units** to published glass dimensions and saved template previews. Width and height can be shown in millimeters, centimeters or inches. Inch values display to two decimal places, and imports continue to store whole millimeters.
+- Lint, type checks, all 58 tests and the production build passed. The browser showed the Innova windshield as 1450 × 1057 mm, 145 × 105.7 cm and 57.09 × 41.61 in. Importing with inches selected retained the original millimeter dimensions in the saved template. The build retains the existing warnings.
