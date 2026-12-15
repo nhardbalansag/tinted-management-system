@@ -39,6 +39,7 @@ const QuotationPage = lazy(() => import('./features/quotations/quotation-pages.j
 const CustomersPage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomersPage })));
 const CustomerProfilePage = lazy(() => import('./features/customers/customer-pages.js').then((module) => ({ default: module.CustomerProfilePage })));
 const CalculatorPage = lazy(() => import('./features/calculator/calculator-page.js').then((module) => ({ default: module.CalculatorPage })));
+const InspectionPage = lazy(() => import('./features/inspections/inspection-page.js').then((module) => ({ default: module.InspectionPage })));
 const ServicesLayout = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServicesLayout })));
 const ServiceList = lazy(() => import('./features/services/service-list.js').then((module) => ({ default: module.ServiceList })));
 const ServiceEditor = lazy(() => import('./features/services/service-editor.js').then((module) => ({ default: module.ServiceEditor })));
@@ -98,6 +99,7 @@ export function App() {
           <Route path="models" element={<ModelDirectory />} />
         </Route>
         <Route path="calculator" element={<CalculatorPage />} />
+        <Route path="inspections" element={<InspectionPage />} />
         <Route path="services" element={<ServicesLayout />}>
           <Route index element={<ServiceList />} />
           <Route path="packages/new" element={<ServiceEditor />} />

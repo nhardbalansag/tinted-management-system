@@ -40,6 +40,10 @@ Open **Lots & rolls** to record usage, damage, wastage, returns or count decreas
 
 In **Vehicles**, choose a model from **Philippine catalog** or create your own make and model. Open a template for the relevant body type and year. Enter window sizes in centimeters, the allowance in millimeters per edge, and the quantity of matching panes. Mark optional windows and attach a tint film or a VLT when useful. Add installation notes and an HTTPS link to a reference image if available.
 
+## Document pre-installation condition
+
+Open **Inspection checklists** before starting an installation. Choose a car, e-bike, house or office, then add or rename areas to match the property. Mark the condition of each area and describe any existing damage, including its exact location and a photo reference when available. Use **Preview** to review the sheet, then **Print** or **Download PDF**. The property owner or authorized representative and the installer sign the printed copy. The checklist stays on the current page while you prepare it.
+
 ## Estimate film and consumables
 
 Open **Calculator** and choose **Vehicle template**, **Custom glass**, or **Actual usage**. Template mode starts with the saved required windows selected and lets you include optional windows or change film. Custom glass accepts pane sizes in centimeters and cutting allowance in millimeters per edge. Measure a rectangular film blank for curved or irregular panes. Enable 90° rotation for pieces whose film direction permits it.

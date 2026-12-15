@@ -1,0 +1,218 @@
+.inspection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.inspection-editor {
+  display: grid;
+  gap: 1rem;
+  max-width: 60rem;
+}
+
+.inspection-editor .panel-heading {
+  margin-bottom: 1rem;
+}
+
+.inspection-extra-editor {
+  margin-top: 1rem;
+}
+
+.inspection-print-sheet {
+  display: none;
+  width: 100%;
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border: 1px solid #cbd5d1;
+  border-radius: 0.75rem;
+  background: white;
+  color: #172522;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.inspection-print-sheet[data-preview="true"] {
+  display: block;
+}
+
+.inspection-sheet-header {
+  padding-bottom: 0.65rem;
+  border-bottom: 2px solid currentColor;
+}
+
+.inspection-sheet-header h2 {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.inspection-sheet-header p {
+  margin-top: 0.15rem;
+}
+
+.inspection-sheet-details, .inspection-signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+.inspection-sheet-details {
+  margin: 0.85rem 0 1rem;
+}
+
+.inspection-sheet-details dt, .inspection-print-sheet h3, .inspection-print-sheet h4 {
+  font-weight: 650;
+}
+
+.inspection-sheet-details dd {
+  min-height: 1.35em;
+  border-bottom: 1px solid #889790;
+}
+
+.inspection-sheet-items > p, .inspection-signoff > p {
+  margin: 0.2rem 0 0.55rem;
+}
+
+.inspection-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.inspection-area-col {
+  width: 26%;
+}
+
+.inspection-condition-col {
+  width: 26%;
+}
+
+.inspection-table :is(th, td) {
+  padding: 0.35em 0.45em;
+  border: 1px solid #889790;
+  text-align: left;
+  vertical-align: top;
+}
+
+.inspection-table thead {
+  background: #f2f6f4;
+}
+
+.inspection-table tbody th {
+  font-weight: 600;
+}
+
+.inspection-condition-marks li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.inspection-mark {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  flex: 0 0 0.9em;
+  border: 1px solid currentColor;
+  text-align: center;
+  font-weight: 700;
+  line-height: 0.75em;
+}
+
+.inspection-sheet-notes {
+  white-space: pre-wrap;
+}
+
+.inspection-sheet-extra, .inspection-signoff {
+  margin-top: 0.85rem;
+}
+
+.inspection-sheet-extra .inspection-sheet-notes {
+  min-height: 2.5em;
+  padding: 0.25em 0;
+  border-bottom: 1px solid #889790;
+}
+
+.inspection-signature {
+  border: 1px solid #889790;
+  padding: 0.55em;
+}
+
+.inspection-signature-name, .inspection-signature-date {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45em;
+  margin-top: 0.3em;
+}
+
+.inspection-signature-name span, .inspection-signature-date span {
+  min-height: 1.4em;
+  border-bottom: 1px solid #889790;
+}
+
+.inspection-signature-line {
+  margin-top: 2.2em;
+  border-top: 1px solid #889790;
+}
+
+@media screen and (max-width: 540px) {
+  .inspection-print-sheet {
+    font-size: 0.75rem;
+  }
+
+  .inspection-sheet-details, .inspection-signatures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@page inspection-checklist {
+  size: A4;
+  margin: 13mm;
+}
+
+@media print {
+  :root:has(.inspection-print-sheet) {
+    background: white;
+  }
+
+  .app-shell:has(.inspection-print-sheet) {
+    display: block;
+    min-height: 0;
+  }
+
+  .app-shell:has(.inspection-print-sheet) :is(.sidebar, .topbar, .skip-link, .inspection-screen) {
+    display: none;
+  }
+
+  .app-shell:has(.inspection-print-sheet) .main-content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .inspection-print-sheet {
+    display: block;
+    page: inspection-checklist;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: black;
+    font-size: 10pt;
+  }
+
+  .inspection-table thead {
+    display: table-header-group;
+  }
+
+  .inspection-print-sheet :is(.inspection-sheet-header, .inspection-sheet-details, tr, .inspection-signoff) {
+    break-inside: avoid;
+  }
+
+  .inspection-print-sheet h3 {
+    break-after: avoid;
+  }
+}

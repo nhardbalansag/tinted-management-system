@@ -218,3 +218,9 @@ The Vercel build now serves the React app as static files. The browser runs the 
 
 - Added **Display units** to published glass dimensions and saved template previews. Width and height can be shown in millimeters, centimeters or inches. Inch values display to two decimal places, and imports continue to store whole millimeters.
 - Lint, type checks, all 58 tests and the production build passed. The browser showed the Innova windshield as 1450 × 1057 mm, 145 × 105.7 cm and 57.09 × 41.61 in. Importing with inches selected retained the original millimeter dimensions in the saved template. The build retains the existing warnings.
+
+## Pre-installation inspection checklists
+
+- Added editable inspection presets for cars, e-bikes, house windows and doors, and office windows and doors. The checklist records the condition of each area, damage and photo references, and has printed name, signature and date lines for the property owner and installer.
+- Added a print layout and a browser-generated A4 PDF download. Drafts live on the checklist page. Users can print a blank checklist for handwriting or enter the findings before printing.
+- Lint, type checks, all 58 tests and the production build passed. The browser verified the property presets, a custom door area, the damage status and both signers in preview, and a completed PDF download. Rendered and inspected the four one-page blank presets, the downloaded office example, and a two-page office example with repeating table headings and both signature blocks together. The build retains the existing warnings.

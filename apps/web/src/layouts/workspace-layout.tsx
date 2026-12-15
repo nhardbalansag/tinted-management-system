@@ -1,5 +1,5 @@
 import {
-  Boxes, Calculator, Car, ChartColumnIncreasing, ChartNoAxesCombined, ClipboardList, FileText, Layers3,
+  Boxes, Calculator, Car, ChartColumnIncreasing, ChartNoAxesCombined, ClipboardCheck, ClipboardList, FileText, Layers3,
   LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Settings, TrendingUp, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -38,6 +38,9 @@ function Sidebar({ onNavigate, closeMenu }: { onNavigate?: () => void; closeMenu
           </NavLink>
           <NavLink className="nav-item" to="/calculator" onClick={onNavigate} title="Calculator" aria-label="Calculator">
             <Calculator size={18} aria-hidden="true" /><span className="nav-label">Calculator</span>
+          </NavLink>
+          <NavLink className="nav-item" to="/inspections" onClick={onNavigate} title="Inspection checklists" aria-label="Inspection checklists">
+            <ClipboardCheck size={18} aria-hidden="true" /><span className="nav-label">Inspection checklists</span>
           </NavLink>
           <NavLink className="nav-item" to="/services" onClick={onNavigate} title="Services" aria-label="Services">
             <Wrench size={18} aria-hidden="true" /><span className="nav-label">Services</span>
@@ -80,7 +83,7 @@ export function WorkspaceLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
-  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', reports: 'Reports', forecast: 'Forecast', settings: 'Settings' };
+  const titles: Record<string, string> = { materials: 'Materials', inventory: 'Inventory', vehicles: 'Vehicles', calculator: 'Calculator', inspections: 'Inspection checklists', services: 'Services', customers: 'Customers', quotations: 'Quotations', 'job-orders': 'Job orders', finances: 'Finances', reports: 'Reports', forecast: 'Forecast', settings: 'Settings' };
   const title = titles[pathname.split('/')[1] ?? ''] ?? 'Dashboard';
 
   function closeMenu() {
