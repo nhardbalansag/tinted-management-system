@@ -224,3 +224,8 @@ The Vercel build now serves the React app as static files. The browser runs the 
 - Added editable inspection presets for cars, e-bikes, house windows and doors, and office windows and doors. The checklist records the condition of each area, damage and photo references, and has printed name, signature and date lines for the property owner and installer.
 - Added a print layout and a browser-generated A4 PDF download. Drafts live on the checklist page. Users can print a blank checklist for handwriting or enter the findings before printing.
 - Lint, type checks, all 58 tests and the production build passed. The browser verified the property presets, a custom door area, the damage status and both signers in preview, and a completed PDF download. Rendered and inspected the four one-page blank presets, the downloaded office example, and a two-page office example with repeating table headings and both signature blocks together. The build retains the existing warnings.
+
+## Pre-installation operation checks
+
+- Added 15 operation checks for cars and seven for e-bikes. House and office presets now check movement of windows and doors and whether latches and locks engage. Operation results have their own choices and notes in the editor, preview, print layout and downloaded PDF.
+- Lint, type checks, all 58 tests and the production build passed. The browser recorded a window issue, working headlights, existing windshield damage and a custom check marked N/A. Reviewed the downloaded PDF and all four blank presets. The car and e-bike presets use two A4 pages, and the house and office presets fit on one. Both signatures stay together on the final page.

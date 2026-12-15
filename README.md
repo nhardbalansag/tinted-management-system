@@ -42,7 +42,7 @@ In **Vehicles**, choose a model from **Philippine catalog** or create your own m
 
 ## Document pre-installation condition
 
-Open **Inspection checklists** before starting an installation. Choose a car, e-bike, house or office, then add or rename areas to match the property. Mark the condition of each area and describe any existing damage, including its exact location and a photo reference when available. Use **Preview** to review the sheet, then **Print** or **Download PDF**. The property owner or authorized representative and the installer sign the printed copy. The checklist stays on the current page while you prepare it.
+Open **Inspection checklists** before starting an installation. Choose a car, e-bike, house or office, then add or rename checks to match the property. The car preset includes window movement, exterior lights, dashboard indicators and displays, A/C cooling and fan speeds. For each operation, mark **Working**, **Issue found**, or **Not tested / N/A**. Record any existing damage or issues, including their location and a photo reference when available. Use **Preview** to review the sheet, then **Print** or **Download PDF**. The property owner or authorized representative and the installer sign the printed copy. The checklist stays on the current page while you prepare it.
 
 ## Estimate film and consumables
 

@@ -1,6 +1,6 @@
 import {
-  conditionInstructions, conditions, inspectionAcknowledgement, inspectionMetadata, inspectionTitle, inspectionTypes,
-  installerRole, ownerRole,
+  conditionInstructions, inspectionAcknowledgement, inspectionColumns, inspectionMetadata, inspectionSectionOrder,
+  inspectionSections, inspectionTitle, inspectionTypes, installerRole, ownerRole,
 } from './inspection-data.js';
 import type { Inspection } from './inspection-data.js';
 
@@ -28,24 +28,32 @@ export function InspectionSheet({ inspection, preview }: { inspection: Inspectio
         {inspectionMetadata(inspection).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value.trim()}</dd></div>)}
       </dl>
       <section className="inspection-sheet-items" aria-labelledby="inspection-items-title">
-        <h3 id="inspection-items-title">Condition before work</h3>
+        <h3 id="inspection-items-title">Checks before work</h3>
         <p>{conditionInstructions}</p>
         <table className="inspection-table">
           <colgroup><col className="inspection-area-col" /><col className="inspection-condition-col" /><col /></colgroup>
-          <thead><tr><th scope="col">Area or pane</th><th scope="col">Condition</th><th scope="col">Damage, location and photo reference</th></tr></thead>
-          <tbody>{areas.map((area) => (
-            <tr key={area.id}>
-              <th scope="row">{area.name.trim() || 'Other area'}</th>
-              <td><ul className="inspection-condition-marks">{Object.entries(conditions).map(([value, label]) => {
-                const checked = value === area.condition;
-                return <li key={value}>
-                  <span className="inspection-mark" aria-hidden="true">{checked ? 'X' : ''}</span>
-                  {checked && <span className="sr-only">Selected condition </span>}{label}
-                </li>;
-              })}</ul></td>
-              <td className="inspection-sheet-notes">{area.notes.trim()}</td>
-            </tr>
-          ))}</tbody>
+          <thead><tr>{inspectionColumns.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          {inspectionSectionOrder.map((section) => {
+            const rows = areas.filter((area) => area.section === section);
+            if (!rows.length) return null;
+            const { title, item, results } = inspectionSections[section];
+            return <tbody key={section}>
+              <tr className="inspection-sheet-section"><th scope="rowgroup" colSpan={3}>{title}</th></tr>
+              {rows.map((area) => (
+                <tr key={area.id}>
+                  <th scope="row">{area.name.trim() || 'Other ' + item.toLowerCase()}</th>
+                  <td><ul className="inspection-condition-marks">{Object.entries(results).map(([value, label]) => {
+                    const checked = value === area.result;
+                    return <li key={value}>
+                      <span className="inspection-mark" aria-hidden="true">{checked ? 'X' : ''}</span>
+                      {checked && <span className="sr-only">Selected result </span>}{label}
+                    </li>;
+                  })}</ul></td>
+                  <td className="inspection-sheet-notes">{area.notes.trim()}</td>
+                </tr>
+              ))}
+            </tbody>;
+          })}
         </table>
       </section>
       <section className="inspection-sheet-extra" aria-labelledby="inspection-notes-title">

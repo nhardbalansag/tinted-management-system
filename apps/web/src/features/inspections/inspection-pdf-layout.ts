@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
 import {
-  conditionInstructions, conditions, inspectionAcknowledgement, inspectionMetadata, inspectionTitle, inspectionTypes,
-  installerRole, ownerRole,
+  conditionInstructions, inspectionAcknowledgement, inspectionColumns, inspectionMetadata, inspectionSectionOrder,
+  inspectionSections, inspectionTitle, inspectionTypes, installerRole, ownerRole,
 } from './inspection-data.js';
 import type { Inspection } from './inspection-data.js';
 
@@ -9,7 +9,7 @@ type Font = Parameters<InstanceType<typeof PDFDocument>['registerFont']>[1];
 const margin = 38;
 const rule = '#75827e';
 const ink = '#172522';
-const options = Object.entries(conditions);
+const sectionHeaderHeight = 20;
 const clean = (value: string) => value.normalize('NFC').replace(/\s+/gu, ' ').replace(/\p{Cc}/gu, '').trim();
 
 export function makeInspectionDocument(inspection: Inspection, fonts: { regular: Font; bold: Font }) {
@@ -41,7 +41,7 @@ export function makeInspectionDocument(inspection: Inspection, fonts: { regular:
     y = margin;
     text(inspectionTitle + (continuation ? ' (continued)' : ''), margin, y, width, continuation ? 14 : 20, true);
     y += continuation ? 22 : 28;
-    const reference = clean(details.reference);
+    const reference = clean(details.reference) || clean(details.property);
     const label = inspectionTypes[type].label + (continuation && reference ? ' · ' + reference : '');
     text(label, margin, y, width, 10);
     y += height(label, width, 10) + 7;
@@ -51,9 +51,9 @@ export function makeInspectionDocument(inspection: Inspection, fonts: { regular:
 
   function tableHeader() {
     doc.rect(margin, y, width, 24).fillAndStroke('#eef3f1', rule);
-    text('Area or pane', margin + 6, y + 6, left - 12, 9, true);
-    text('Condition', margin + left + 6, y + 6, center - 12, 9, true);
-    text('Damage, location and photo reference', margin + left + center + 6, y + 6, right - 12, 9, true);
+    text(inspectionColumns[0], margin + 6, y + 6, left - 12, 9, true);
+    text(inspectionColumns[1], margin + left + 6, y + 6, center - 12, 9, true);
+    text(inspectionColumns[2], margin + left + center + 6, y + 6, right - 12, 9, true);
     y += 24;
   }
 
@@ -83,36 +83,55 @@ export function makeInspectionDocument(inspection: Inspection, fonts: { regular:
     y += fieldHeight + 20;
   }
 
-  text('Condition before work', margin, y, width, 11, true);
+  text('Checks before work', margin, y, width, 11, true);
   y += 17;
   text(conditionInstructions, margin, y, width, 9);
-  y += 17;
+  y += height(conditionInstructions, width, 9) + 5;
   tableHeader();
-  for (const area of areas) {
-    const name = clean(area.name) || 'Other area';
-    const notes = clean(area.notes);
-    const rowHeight = Math.max(41, height(name, left - 12, 9.5, true) + 10, height(notes, right - 12) + 10);
-    if (y + rowHeight > doc.page.height - margin) {
-      startPage(true);
-      tableHeader();
-    }
-    doc.rect(margin, y, width, rowHeight).lineWidth(0.6).strokeColor(rule).stroke();
-    line(margin + left, y, margin + left, y + rowHeight);
-    line(margin + left + center, y, margin + left + center, y + rowHeight);
-    text(name, margin + 6, y + 5, left - 12, 9.5, true);
-    options.forEach(([value, label], index) => {
-      const boxX = margin + left + 7;
-      const top = y + 6 + 11 * index;
-      doc.rect(boxX, top + 1, 7, 7).lineWidth(0.6).strokeColor(rule).stroke();
-      if (value === area.condition) text('X', boxX + 0.8, top - 0.2, 8, 6.5, true);
-      text(label, boxX + 12, top - 1, center - 23, 8.5);
-    });
-    text(notes, margin + left + center + 6, y + 5, right - 12);
-    y += rowHeight;
-  }
-
   const notes = clean(details.notes);
   const notesHeight = Math.max(24, height(notes, width));
+  const names = [clean(details.owner), clean(details.installer)];
+  const boxHeight = 80 + Math.max(0, ...names.map((name) => height(name, column - 77, 8.5) - 12));
+  const acknowledgementHeight = height(inspectionAcknowledgement, width, 9);
+  const signoffHeight = 23 + acknowledgementHeight + boxHeight;
+  const footerHeight = notesHeight + 41 + signoffHeight;
+  const lastArea = areas.findLast((area) => area.section === 'operation') ?? areas.at(-1);
+  for (const section of inspectionSectionOrder) {
+    const { title, item, results } = inspectionSections[section];
+    const options = Object.entries(results);
+    let showSectionHeader = true;
+    for (const area of areas.filter((area) => area.section === section)) {
+      const name = clean(area.name) || 'Other ' + item.toLowerCase();
+      const notes = clean(area.notes);
+      const rowHeight = Math.max(37, height(name, left - 12, 9.5, true) + 10, height(notes, right - 12) + 10);
+      const required = rowHeight + (showSectionHeader ? sectionHeaderHeight : 0) + (area === lastArea ? footerHeight : 0);
+      if (y + required > doc.page.height - margin) {
+        startPage(true);
+        tableHeader();
+        showSectionHeader = true;
+      }
+      if (showSectionHeader) {
+        doc.rect(margin, y, width, sectionHeaderHeight).fillAndStroke('#f6f8f7', rule);
+        text(title, margin + 6, y + 4, width - 12, 9, true);
+        y += sectionHeaderHeight;
+        showSectionHeader = false;
+      }
+      doc.rect(margin, y, width, rowHeight).lineWidth(0.6).strokeColor(rule).stroke();
+      line(margin + left, y, margin + left, y + rowHeight);
+      line(margin + left + center, y, margin + left + center, y + rowHeight);
+      text(name, margin + 6, y + 5, left - 12, 9.5, true);
+      options.forEach(([value, label], index) => {
+        const boxX = margin + left + 7;
+        const top = y + 5 + 10 * index;
+        doc.rect(boxX, top + 1, 7, 7).lineWidth(0.6).strokeColor(rule).stroke();
+        if (value === area.result) text('X', boxX + 0.8, top - 0.2, 8, 6.5, true);
+        text(label, boxX + 12, top - 1, center - 23, 8.5);
+      });
+      text(notes, margin + left + center + 6, y + 5, right - 12);
+      y += rowHeight;
+    }
+  }
+
   if (y + notesHeight + 27 > doc.page.height - margin) startPage(true);
   y += 13;
   text('Additional notes and photo references', margin, y, width, 10, true);
@@ -122,10 +141,7 @@ export function makeInspectionDocument(inspection: Inspection, fonts: { regular:
   line(margin, y, margin + width);
   y += 13;
 
-  const names = [clean(details.owner), clean(details.installer)];
-  const boxHeight = 80 + Math.max(0, ...names.map((name) => height(name, column - 77, 8.5) - 12));
-  const acknowledgementHeight = height(inspectionAcknowledgement, width, 9);
-  if (y + 23 + acknowledgementHeight + boxHeight > doc.page.height - margin) startPage(true);
+  if (y + signoffHeight > doc.page.height - margin) startPage(true);
   text('Sign-off before installation', margin, y, width, 11, true);
   y += 16;
   text(inspectionAcknowledgement, margin, y, width, 9);

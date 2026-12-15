@@ -19,6 +19,15 @@
   margin-top: 1rem;
 }
 
+.inspection-editor-section + .inspection-editor-section {
+  margin-top: 1.5rem;
+}
+
+.inspection-editor-section h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
 .inspection-print-sheet {
   display: none;
   width: 100%;
@@ -98,6 +107,10 @@
 
 .inspection-table thead {
   background: #f2f6f4;
+}
+
+.inspection-sheet-section {
+  background: #f6f8f7;
 }
 
 .inspection-table tbody th {
@@ -212,7 +225,7 @@
     break-inside: avoid;
   }
 
-  .inspection-print-sheet h3 {
+  .inspection-print-sheet h3, .inspection-sheet-section {
     break-after: avoid;
   }
 }
