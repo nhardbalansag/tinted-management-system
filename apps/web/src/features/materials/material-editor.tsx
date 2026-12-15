@@ -33,9 +33,10 @@ interface Draft {
 function initialDraft(material: Material | null, preset?: TintPreset): Draft {
   if (!material) {
     return {
-      name: preset?.name ?? '', code: preset?.code ?? '', kind: 'film', brand: '', categoryId: '', supplierId: '',
-      stockUnit: 'mm', purchaseUnit: 'roll', cost: '', quantity: '', threshold: '',
-      filmType: preset?.filmType ?? '', width: '', vlt: preset ? String(preset.vlt) : '', warranty: '',
+      name: preset?.name ?? '', code: preset?.code ?? '', kind: preset?.kind ?? 'film', brand: '', categoryId: '', supplierId: '',
+      stockUnit: 'mm', purchaseUnit: 'roll', cost: '', quantity: decimalUnitInput(preset?.roll?.lengthMm ?? null, 3), threshold: '',
+      filmType: preset?.filmType ?? '', width: decimalUnitInput(preset?.roll?.widthMm ?? null, 3),
+      vlt: preset?.vlt === undefined ? '' : String(preset.vlt), warranty: '',
     };
   }
   return {
@@ -156,7 +157,14 @@ export function MaterialEditor({ material, preset, close, saved }: {
       {options.isError && <CatalogLoadError error={options.error} retry={() => void options.refetch()} />}
       {options.data && (
         <form onSubmit={submit}>
-          {preset && <p className="vehicle-detail-caption">Enter the purchased roll’s width, length and cost. Update the VLT from the product specification.</p>}
+          {preset && (
+            <p className="vehicle-detail-caption">
+              {preset.source
+                ? 'Confirm the roll specifications, fill in any missing fields and enter your purchase cost.'
+                : 'Enter the purchased roll’s width, length and cost. Update the VLT from the product specification.'}
+            </p>
+          )}
+          {preset?.note && <p className="vehicle-detail-caption">{preset.note}</p>}
           <div className="catalog-fields">
             <Field label="Material name">
               <input required maxLength={120} value={draft.name} onChange={(event) => change('name', event.target.value)} />

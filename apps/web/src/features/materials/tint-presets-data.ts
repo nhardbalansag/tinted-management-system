@@ -1,4 +1,5 @@
 import type { FilmType } from '@tint/shared-types';
+import { andaTintPresets } from './anda-tint-presets.js';
 
 export const tintApplications = {
   vehicle: 'Vehicles and electric carts',
@@ -10,8 +11,12 @@ export interface TintPreset {
   code: string;
   name: string;
   application: keyof typeof tintApplications;
-  filmType: FilmType;
-  vlt: number;
+  kind: 'film' | 'supply';
+  filmType?: FilmType;
+  vlt?: number;
+  roll?: { widthMm: number; lengthMm: number };
+  source?: { name: string; url: string };
+  note?: string;
 }
 
 // Generic starting points. Confirm the exact product's VLT before saving a material.
@@ -32,6 +37,9 @@ const ranges: readonly [
   ['marine', 'MAR-CLEAR', 'Marine clear heat rejection', 'clearHeatRejection', [80]],
 ];
 
-export const tintPresets: TintPreset[] = ranges.flatMap(([application, prefix, label, filmType, shades]) =>
-  shades.map((vlt) => ({ code: prefix + '-' + vlt, name: label + ' ' + vlt + '%', application, filmType, vlt })),
-);
+export const tintPresets: TintPreset[] = [
+  ...andaTintPresets,
+  ...ranges.flatMap(([application, prefix, label, filmType, shades]) =>
+    shades.map((vlt) => ({ code: prefix + '-' + vlt, name: label + ' ' + vlt + '%', application, kind: 'film' as const, filmType, vlt })),
+  ),
+];

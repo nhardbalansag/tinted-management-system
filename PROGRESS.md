@@ -229,3 +229,9 @@ The Vercel build now serves the React app as static files. The browser runs the 
 
 - Added 15 operation checks for cars and seven for e-bikes. House and office presets now check movement of windows and doors and whether latches and locks engage. Operation results have their own choices and notes in the editor, preview, print layout and downloaded PDF.
 - Lint, type checks, all 58 tests and the production build passed. The browser recorded a window issue, working headlights, existing windshield damage and a custom check marked N/A. Reviewed the downloaded PDF and all four blank presets. The car and e-bike presets use two A4 pages, and the house and office presets fit on one. Both signatures stay together on the final page.
+
+## Anda Motors material presets
+
+- Added 15 automotive window tint rolls at 1.52 × 30 m and one 1.52 × 15 m clear paint protection film roll as a length-tracked consumable. Matched all 16 product codes, dimensions and listing links to the supplied HTML. The attachment contains the first results page and two tint tools. [Anda Motors tint listings](https://www.andamotors.ph/index.php?g=Portal&m=Search&a=index&keyword=tint&p=1)
+- Added product code search and source filtering under **Materials → Tint presets**. The editor prefills the listed roll dimensions and supported film types. The listing leaves purchase price and VLT unspecified, and gives conflicting shade names for KY-08BK20. Those details can be confirmed from the purchased product before saving.
+- Lint, type checks, all 58 tests and the production build passed. The browser verified all 16 source results, code search, the generic architectural filter, and saving a sample tint roll and PPF roll. The build retains the existing Zod and PDF chunk warnings.
